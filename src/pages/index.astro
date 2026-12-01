@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PointCloudViewer from '../components/PointCloudViewer.tsx';
+import PointCloudViewer from '../components/PointCloudViewer.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ClassesChart from '../components/ClassesChart.astro';
 import Footer from '../components/Footer.astro';
@@ -22,13 +22,15 @@ const [jibX, jibY] = sails.jib[0];
 ---
 
 <BaseLayout title="Ethan Kong" pauseAir>
+  <!-- The scan data downloads while three.js does, instead of after it. -->
+  <link slot="head" rel="preload" href="/assets/3dImage-home.lssnap" as="fetch" crossorigin="anonymous" />
+  <link slot="head" rel="preload" href="/assets/3dImage-home-surfels.bin" as="fetch" crossorigin="anonymous" />
   <div id="hero-load-status" class="hero-load-status" role="status" aria-live="polite">
     <progress id="hero-load-progress" value="0" max="100" aria-label="3D scan loading progress"></progress>
     <span class="visually-hidden">Loading 3D scan <span id="hero-load-percent">0%</span></span>
   </div>
-  <canvas class="wind" data-wind aria-hidden="true"></canvas>
-
   <div class="home" data-wind-root>
+    <div class="wind-layer" aria-hidden="true"><canvas class="wind" data-wind></canvas></div>
     <main>
       <section class="col hero">
         <div class="hero-text veil">
@@ -66,7 +68,7 @@ const [jibX, jibY] = sails.jib[0];
               <path d="M52 42 L62 54 L68 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </div>
-          <PointCloudViewer src="/assets/3dImage-home.lssnap" axesSrc="/assets/3dImage-home-surfels.bin" filter={false} circle intro client:only="react" />
+          <PointCloudViewer src="/assets/3dImage-home.lssnap" axesSrc="/assets/3dImage-home-surfels.bin" filter={false} circle intro />
         </div>
       </section>
 
@@ -133,14 +135,21 @@ const [jibX, jibY] = sails.jib[0];
   .hero-load-status progress::-webkit-progress-value { background: var(--copper); }
   .hero-load-status progress::-moz-progress-bar { background: var(--copper); }
 
-  /* Fixed, so the canvas size never feeds the page height the lattice is sized from. */
+  /* The wind canvas scrolls with the page, so the air never trails the content. The layer
+     clips the canvas to the page, so the canvas never feeds the height the lattice is sized from. */
+  .wind-layer {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
   .wind {
-    position: fixed;
+    position: absolute;
     left: 0;
     top: 0;
-    z-index: 0;
     display: block;
-    pointer-events: none;
+    will-change: transform;
   }
 
   .home {
@@ -152,7 +161,7 @@ const [jibX, jibY] = sails.jib[0];
     width: 100%;
     max-width: 1120px;
     margin: 0 auto;
-    padding-inline: 40px;
+    padding-inline: clamp(40px, 5vw, 72px);
   }
 
   /* Hero */
@@ -161,9 +170,9 @@ const [jibX, jibY] = sails.jib[0];
     grid-template-columns: minmax(0, 520px) minmax(0, 420px);
     justify-content: space-between;
     align-items: center;
-    gap: 48px;
-    padding-top: calc(var(--nav-h) + 56px);
-    padding-bottom: 140px;
+    gap: 64px;
+    padding-top: calc(var(--nav-h) + 96px);
+    padding-bottom: 200px;
   }
   .hero-name {
     font-size: 44px;
@@ -171,21 +180,21 @@ const [jibX, jibY] = sails.jib[0];
     letter-spacing: -0.025em;
     line-height: 1.1;
     color: var(--ink);
-    margin-bottom: 24px;
+    margin-bottom: 28px;
   }
   .hero-bio p {
     font-size: 17px;
-    line-height: 1.65;
+    line-height: 1.7;
     color: var(--ink2);
     text-wrap: pretty;
   }
-  .hero-bio p + p { margin-top: 16px; }
+  .hero-bio p + p { margin-top: 20px; }
   .nowrap { white-space: nowrap; }
   .hero-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 24px;
-    margin-top: 28px;
+    gap: 28px;
+    margin-top: 36px;
     font-size: 15px;
   }
 
@@ -245,8 +254,8 @@ const [jibX, jibY] = sails.jib[0];
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 14px;
-    margin-bottom: 40px;
+    padding-bottom: 16px;
+    margin-bottom: 64px;
     border-bottom: 1px solid var(--rule);
   }
   .section-head h2 {
@@ -267,19 +276,16 @@ const [jibX, jibY] = sails.jib[0];
     list-style: none;
     display: grid;
   }
-  .cards-featured {
+  /* Two to a row throughout, with wide gutters, so each project gets room. */
+  .cards-featured, .cards-rest {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 72px;
+    gap: 104px 80px;
   }
-  .cards-rest {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 64px 56px;
-    margin-top: 72px;
-  }
+  .cards-rest { margin-top: 104px; }
 
   .sails-wrap {
-    padding-top: 160px;
-    padding-bottom: 150px;
+    padding-top: 240px;
+    padding-bottom: 220px;
   }
   .sails {
     display: block;
@@ -290,20 +296,20 @@ const [jibX, jibY] = sails.jib[0];
     overflow: visible;
   }
 
-  .home :global(.home-footer) { margin-top: 140px; }
+  .home :global(.home-footer) { margin-top: 200px; }
 
   @media (max-width: 960px) {
     .hero {
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
       gap: 72px;
-      padding-bottom: 120px;
+      padding-bottom: 160px;
     }
     .hero-text { max-width: 560px; }
     /* Stacked, the scan leads and the bio follows. */
     .hero-scan { order: -1; max-width: 320px; }
-    .cards-featured, .cards-rest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 40px; }
-    .cards-rest { margin-top: 56px; }
+    .cards-featured, .cards-rest { gap: 80px 48px; }
+    .cards-rest { margin-top: 80px; }
   }
 
   @media (max-width: 600px) {
@@ -323,12 +329,12 @@ const [jibX, jibY] = sails.jib[0];
     .hand-sub { font-size: 18px; }
     .hero-name { font-size: 34px; margin-bottom: 18px; }
     .hero-bio p { font-size: 16px; }
-    .section-head { margin-bottom: 32px; }
+    .section-head { margin-bottom: 40px; }
     .section-head h2 { font-size: 30px; }
-    .cards-featured, .cards-rest { grid-template-columns: minmax(0, 1fr); gap: 48px; }
-    .cards-rest { margin-top: 48px; }
-    .sails-wrap { padding-top: 112px; }
-    .home :global(.home-footer) { margin-top: 112px; }
+    .cards-featured, .cards-rest { grid-template-columns: minmax(0, 1fr); gap: 64px; }
+    .cards-rest { margin-top: 64px; }
+    .sails-wrap { padding-top: 144px; padding-bottom: 160px; }
+    .home :global(.home-footer) { margin-top: 144px; }
   }
   /* Below 360 px the note beside the small circle runs off the right edge. */
   @media (max-width: 359px) {

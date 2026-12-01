@@ -341,7 +341,7 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
       if (done && !wiped && w === lastW && h === lastH) { _rafId = requestAnimationFrame(draw); return; }
       done = k === 1; lastW = w; lastH = h; wiped = false;
 
-      ctx.fillStyle = '#0b1120';
+      ctx.fillStyle = '#141413';
       ctx.fillRect(0, 0, w, h);
 
       const padX = w * 0.07, top = h * 0.24, base = h * 0.8;
@@ -351,7 +351,7 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
       const py = (d: number) => base - (d / peak) * (base - top) * 0.95 * k;
       const fs = Math.max(10, Math.min(13, w / 32));
 
-      ctx.strokeStyle = '#1f2937';
+      ctx.strokeStyle = '#2a2a28';
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       for (let i = 1; i < 4; i++) {
@@ -364,7 +364,7 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
       ctx.setLineDash([]);
 
       // Market prices as bars (probability per tweet, same units as the curves).
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.fillStyle = 'rgba(144, 143, 136, 0.16)';
       for (const [lo, price] of BRACKETS) {
         if (lo < X0 || lo >= X1) continue;
         const y = py(price / PRICE_SUM / 20);
@@ -375,7 +375,7 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
       const xs = Array.from({ length: N + 1 }, (_, i) => X0 + ((X1 - X0) * i) / N);
 
       // Edge: where the model puts more weight than the market does.
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.32)';
+      ctx.fillStyle = 'rgba(111, 154, 179, 0.3)';
       ctx.beginPath();
       xs.forEach(x => ctx.lineTo(px(x), py(Math.max(pdf(x, MODEL.mu, MODEL.sd), pdf(x, MARKET.mu, MARKET.sd)))));
       [...xs].reverse().forEach(x => ctx.lineTo(px(x), py(pdf(x, MARKET.mu, MARKET.sd))));
@@ -390,33 +390,33 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
         });
       };
       curve(MARKET.mu, MARKET.sd);
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = '#908f88';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([5, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
 
       curve(MODEL.mu, MODEL.sd);
-      ctx.strokeStyle = '#818cf8';
+      ctx.strokeStyle = '#8fb8d0';
       ctx.lineWidth = 2;
       ctx.stroke();
 
       // Where the market actually resolved.
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = '#d4956b';
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(px(RESULT), top - fs * 0.2); ctx.lineTo(px(RESULT), base); ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#3b3a36';
       ctx.beginPath(); ctx.moveTo(padX, base); ctx.lineTo(w - padX, base); ctx.stroke();
 
-      ctx.font = `500 ${fs}px Inter, system-ui, sans-serif`;
+      ctx.font = `500 ${fs}px 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif`;
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#908f88';
       for (let x = 250; x < X1; x += 50) ctx.fillText(String(x), px(x), base + fs * 1.2);
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#d4956b';
       ctx.textAlign = 'right';
       ctx.fillText(`Result ${RESULT}`, px(RESULT) - fs * 0.4, top);
       ctx.textAlign = 'left';
@@ -429,15 +429,15 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
         ctx.setLineDash(dashed ? [4, 3] : []);
         ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + fs * 1.4, ly); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#c6c5bd';
         ctx.fillText(label, lx + fs * 1.9, ly);
         lx += fs * 1.9 + ctx.measureText(label).width + fs * 1.6;
       };
-      key('Market', '#94a3b8', true);
-      key('Model', '#818cf8', false);
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
+      key('Market', '#908f88', true);
+      key('Model', '#8fb8d0', false);
+      ctx.fillStyle = 'rgba(111, 154, 179, 0.55)';
       ctx.fillRect(lx, ly - fs * 0.4, fs * 0.8, fs * 0.8);
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#c6c5bd';
       ctx.fillText('Edge', lx + fs * 1.3, ly);
 
       _rafId = requestAnimationFrame(draw);

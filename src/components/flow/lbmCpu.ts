@@ -1,6 +1,7 @@
 import {
   DX, DY, OPP, WT, OMEGA, LATTICE_SPEED, RHO_MIN, RHO_MAX, VELOCITY_LIMIT, FORCE_LIMIT, inletRipple,
 } from './constants';
+import { streetDrift, streetVelocity, type Vortex } from './wakeSeed';
 
 const clamp = (x: number, lo: number, hi: number) => (x < lo ? lo : x > hi ? hi : x);
 
@@ -82,6 +83,20 @@ export class CpuLbm {
       const kick = 0.018 * Math.sin((along - radiusCells) * 0.19) * Math.cos(across * 0.13)
         * Math.exp(-((across / (radiusCells * 0.8)) ** 2));
       this.equilibrium(this.f, cell, kick, LATTICE_SPEED, 1);
+    }
+  }
+
+  /** A developed vortex street (wakeSeed.streetVelocity) as equilibrium in every fluid cell
+   * between the inlet and outlet rows. */
+  seedStreet(street: Vortex[]): void {
+    if (!street.length) return;
+    const { cols, rows, solid } = this;
+    const drift = streetDrift(cols, rows, street);
+    for (let y = 1; y < rows - 1; y++) for (let x = 0; x < cols; x++) {
+      const cell = y * cols + x;
+      if (solid[cell]) continue;
+      const [ux, uy] = streetVelocity(x, y, cols, street, drift[y]);
+      this.equilibrium(this.f, cell, ux, uy, 1);
     }
   }
 

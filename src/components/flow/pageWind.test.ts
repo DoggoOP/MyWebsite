@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { startPageWind, activeLoops, type SolverLike } from './pageWind';
+import type { Vortex } from './wakeSeed';
 
-type Fake = SolverLike & { calls: string[]; steps: number; masks: Uint8Array[]; forces: number[][]; renders: number[]; disposed: boolean };
+type Fake = SolverLike & { calls: string[]; streets: Vortex[][]; steps: number; masks: Uint8Array[]; forces: number[][]; renders: number[]; disposed: boolean };
 
 let frames = new Map<number, FrameRequestCallback>();
 let nextId = 1;
@@ -19,10 +20,11 @@ function flush(n = 1) {
 
 function fake(cols: number, rows: number): Fake {
   const s: Fake = {
-    cols, rows, calls: [], steps: 0, masks: [], forces: [], renders: [], disposed: false,
+    cols, rows, calls: [], streets: [], steps: 0, masks: [], forces: [], renders: [], disposed: false,
     setMask(m) { s.calls.push('setMask'); s.masks.push(m.slice()); },
     initUniform() { s.calls.push('initUniform'); },
     seedWake() { s.calls.push('seedWake'); },
+    seedStreet(v) { s.calls.push('seedStreet'); s.streets.push(v); },
     addForce(col, row, fx, fy, r) { s.forces.push([col, row, fx, fy, r]); },
     step(n) { s.steps += n; },
     vorticity: () => new Float32Array(cols * rows),
@@ -143,7 +145,7 @@ function placeScan(el: HTMLElement, left: number, top: number, size: number) {
   el.getBoundingClientRect = () => ({ left, top, width: size, height: size, right: left + size, bottom: top + size, x: left, y: top, toJSON() {} });
 }
 
-test('the circle inscribed in the scan box is a solid in the start mask, with a seeded wake', () => {
+test('the circle inscribed in the scan box is a solid in the start mask, with its street laid down the page', () => {
   const opts = setup();
   placeScan(opts.scan.element, 400, 200, 60); // centre (430, 230), radius 30
   const stop = startPageWind(opts);
@@ -152,7 +154,14 @@ test('the circle inscribed in the scan box is a solid in the start mask, with a 
   expect(mask[46 * s.cols + 86]).toBe(1); // the centre at 5 px cells
   expect(mask[46 * s.cols + 91]).toBe(1); // 27.5 px right of the centre
   expect(mask[40 * s.cols + 80]).toBe(0); // the box corner lies outside the circle
-  expect(s.calls.filter((c) => c === 'seedWake').length).toBe(1);
+  expect(s.calls.filter((c) => c === 'seedWake').length).toBe(0); // the street replaces the row-wide kick
+  expect(s.streets).toHaveLength(1);
+  const street = s.streets[0];
+  expect(street.length).toBeGreaterThan(0);
+  // The street starts behind the circle (centre col 85.5, row 45.5, radius 6 cells), one row either side.
+  expect(street[0].row).toBeCloseTo(45.5 + 1.4 * 12);
+  expect(Math.abs(street[0].col - 85.5)).toBeCloseTo((0.28 * 4.3 * 12) / 2);
+  expect(street.at(-1)!.row).toBeLessThan(s.rows);
   stop();
 });
 
@@ -302,30 +311,37 @@ test('stop releases the GL context after disposing the solver', () => {
   expect(loseContext).toHaveBeenCalledTimes(1);
 });
 
-test('on a phone, a scroll during a skipped 30 fps frame redraws without stepping', () => {
+test('on a phone, a scroll past the canvas band redraws during a skipped 30 fps frame without stepping', () => {
   media['(pointer: coarse)'] = true;
   withGl();
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 3000 });
   let now = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   const stop = startPageWind(setup());
   const s = solvers[0];
   flush(); // steps and draws at t = 1000
   expect(s.steps).toBe(4);
+  expect(s.renders.at(-1)).toBe(0);
   const draws = s.renders.length;
   now += 8; // inside the 30 fps window: the frame skips the step
   flush();
   expect(s.steps).toBe(4);
   expect(s.renders.length).toBe(draws); // no scroll, no redraw
-  vi.stubGlobal('scrollY', 240);
+  vi.stubGlobal('scrollY', 240); // still inside the band: the canvas scrolls with the page
+  now += 8;
+  flush();
+  expect(s.renders.length).toBe(draws);
+  vi.stubGlobal('scrollY', 900); // near the band's lower edge: the band moves and redraws
   now += 8;
   flush();
   expect(s.steps).toBe(4);
   expect(s.renders.length).toBe(draws + 1);
-  expect(s.renders.at(-1)).toBe(240);
-  now += 40; // past the window: 56 ms of air since the last step, 15 more steps
+  expect(s.renders.at(-1)).toBe(439);
+  now += 40; // past the window: 64 ms of air since the last step, capped at 16 steps
   flush();
-  expect(s.steps).toBe(19);
+  expect(s.steps).toBe(20);
   stop();
+  delete (document.documentElement as { scrollHeight?: number }).scrollHeight;
 });
 
 test('a GPU solver that throws on a lost context waits for restore instead of using the CPU', () => {

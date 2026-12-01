@@ -1,8 +1,9 @@
 import { FORCE_LIMIT } from './constants';
 import { FILL_ALPHA, LINE_WIDTH_PX } from './colormap';
 import {
-  FULLSCREEN_VS, STEP_FS, FORCE_FS, INIT_FS, SEED_FS, MASK_FS, VORTICITY_FS, renderFs, fragment,
+  FULLSCREEN_VS, STEP_FS, FORCE_FS, INIT_FS, SEED_FS, STREET_FS, MASK_FS, VORTICITY_FS, renderFs, fragment,
 } from './shaders';
+import { MAX_VORTICES, streetDrift, type Vortex } from './wakeSeed';
 
 export type Precision = 'f32' | 'f16';
 
@@ -57,6 +58,7 @@ export class GpuLbm {
   private readonly pForce: Program;
   private readonly pInit: Program;
   private readonly pSeed: Program;
+  private readonly pStreet: Program;
   private readonly pMask: Program;
   private readonly pVort: Program;
   private readonly pRender: Program;
@@ -106,6 +108,7 @@ export class GpuLbm {
     this.pForce = make(fragment(FORCE_FS, f16), { ...state, uForce: UNIT_AUX });
     this.pInit = make(fragment(INIT_FS, f16), state);
     this.pSeed = make(fragment(SEED_FS, f16), state);
+    this.pStreet = make(fragment(STREET_FS, f16), { ...state, uDrift: UNIT_AUX });
     this.pMask = make(fragment(MASK_FS, f16), { ...state, uOldMask: UNIT_AUX });
     this.pVort = make(fragment(VORTICITY_FS, f16), { uC: 2, uMask: UNIT_MASK });
     // Float textures filter linearly with OES_texture_float_linear (R16F always does); otherwise
@@ -162,6 +165,25 @@ export class GpuLbm {
   seedWake(col: number, row: number, radiusCells: number): void {
     if (!(radiusCells > 0)) return;
     this.statePass(this.pSeed, () => this.gl.uniform3f(this.pSeed.loc('uSeed'), col, row, radiusCells));
+  }
+
+  /** CpuLbm.seedStreet in a shader: a developed vortex street as equilibrium. */
+  seedStreet(street: Vortex[]): void {
+    const n = Math.min(street.length, MAX_VORTICES);
+    if (!n) return;
+    const packed = new Float32Array(4 * MAX_VORTICES);
+    for (let i = 0; i < n; i++) packed.set([street[i].col, street[i].row, street[i].gamma, street[i].core], 4 * i);
+    const { gl, rows } = this;
+    const drift = this.texture(gl.R32F, rows, 1);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, rows, 1, gl.RED, gl.FLOAT, streetDrift(this.cols, rows, street.slice(0, n)));
+    const p = this.pStreet;
+    this.statePass(p, () => {
+      this.bind(UNIT_AUX, drift);
+      gl.uniform4fv(p.loc('uVort'), packed);
+      gl.uniform1i(p.loc('uCount'), n);
+    });
+    gl.deleteTexture(drift);
   }
 
   /** Same accumulation and clamps as CpuLbm.addForce; uploaded on the next step(). */

@@ -1,5 +1,7 @@
 # build output
 dist/
+# card thumbnails, made by scripts/make-thumbs.mjs before dev and build
+public/assets/thumbs/
 # generated types
 .astro/
 

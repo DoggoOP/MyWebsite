@@ -1,4 +1,8 @@
 ---
+import '@fontsource-variable/archivo/wght.css';
+import '@fontsource/caveat/latin-500.css';
+import '@fontsource/caveat/latin-600.css';
+import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import { ViewTransitions } from 'astro:transitions';
@@ -31,10 +35,10 @@ const {
     <link rel="apple-touch-icon" href="/assets/ek-vorticity.png" />
     <link rel="ard" href="/.well-known/ard.json" />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Caveat:wght@500;600&display=swap" />
+    <!-- Fonts come from this site, so first paint waits on no other server. -->
+    <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
     {math && <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />}
+    <slot name="head" />
     <ViewTransitions />
   </head>
   <body>

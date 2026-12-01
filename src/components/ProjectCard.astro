@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { existsSync } from 'node:fs';
 
 interface Props {
   project: CollectionEntry<'projects'>;
@@ -8,12 +9,24 @@ interface Props {
 
 const { project: p, featured = false } = Astro.props;
 const year = p.data.date ? new Date(`${p.data.date}T00:00:00`).getFullYear() : null;
+
+// Card-sized WebP copies from scripts/make-thumbs.mjs; the original when they are missing.
+const cover = p.data.coverImage;
+const stem = cover?.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
+const thumb = (w: number) => `/assets/thumbs/${stem}-${w}.webp`;
+const hasThumbs = !!stem && existsSync(`public${thumb(640)}`) && existsSync(`public${thumb(1200)}`);
 ---
 
 <a href={`/projects/${p.slug}`} class:list={['card', { featured }]}>
   <div class:list={['thumb', p.data.coverStyle && `thumb-${p.data.coverStyle}`]}>
     {p.data.coverImage
-      ? <img src={p.data.coverImage} alt="" loading="lazy" decoding="async" style={p.data.coverPosition && `object-position: ${p.data.coverPosition}`} />
+      ? <img
+          src={hasThumbs ? thumb(1200) : cover}
+          srcset={hasThumbs ? `${thumb(640)} 640w, ${thumb(1200)} 1200w` : undefined}
+          sizes={hasThumbs ? '(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 600px' : undefined}
+          alt="" loading="lazy" decoding="async"
+          style={p.data.coverPosition && `object-position: ${p.data.coverPosition}`}
+        />
       : <canvas data-animation={p.data.animation} aria-hidden="true"></canvas>}
   </div>
   <div class="caption veil">

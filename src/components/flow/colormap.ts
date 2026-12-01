@@ -20,28 +20,23 @@ export function bandOf(w: number, ref: number): number {
   return w < 0 ? -band : band;
 }
 
-function hslToRgb(h: number, s: number, l: number): [number, number, number] {
-  const hh = (((h % 360) + 360) % 360) / 360;
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-  const p = 2 * l - q;
-  const channel = (t: number) => {
-    const u = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
-    if (u < 1 / 6) return p + (q - p) * 6 * u;
-    if (u < 1 / 2) return q;
-    if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
-    return p;
-  };
-  return [channel(hh + 1 / 3), channel(hh), channel(hh - 1 / 3)].map((v) =>
-    Math.round(v * 255),
-  ) as [number, number, number];
-}
+/**
+ * The site's two colours: copper for one spin, steel blue for the other. Each ramp runs from a
+ * soft tint at the first contour to the full colour at the strongest; on the dark page the
+ * strong end gets brighter, on the light page darker.
+ */
+const RAMPS: Record<Theme, { copper: [string, string]; steel: [string, string] }> = {
+  light: { copper: ['#dba98c', '#8f4220'], steel: ['#9cb9ca', '#244a62'] },
+  dark: { copper: ['#7a4128', '#f0a070'], steel: ['#2f5268', '#9cc6de'] },
+};
+
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 export function bandColor(band: number, theme: Theme): Rgba {
   if (band === 0) return [0, 0, 0, 0];
-  const t = Math.min(Math.abs(band), LEVELS) / LEVELS;
-  const hue = band > 0 ? 120 - 125 * t : 120 + 160 * t;
-  const lightness = theme === 'light' ? 48 - 20 * t * t : 58 - 14 * t * t;
-  const [r, g, b] = hslToRgb(hue, 0.85, lightness / 100);
+  const t = (Math.min(Math.abs(band), LEVELS) - 1) / (LEVELS - 1);
+  const [from, to] = (band > 0 ? RAMPS[theme].copper : RAMPS[theme].steel).map(hex);
+  const [r, g, b] = from.map((c, i) => Math.round(c + (to[i] - c) * t));
   return [r, g, b, 210 + 5 * Math.abs(band)];
 }
 

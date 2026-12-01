@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { test, expect } from 'vitest';
 import {
-  MAX_STEPS_PER_FRAME, buildMask, canStir, dragForce, readRef, sailsToPage, stepsFor, tunnelPad, viewWindow,
+  MAX_STEPS_PER_FRAME, buildMask, canStir, dragForce, placeBand, readRef, sailsToPage, stepsFor, tunnelPad, viewWindow,
 } from './pageWindParts';
 import { paintBands } from './cpuRender';
 import { buildLut, FILL_ALPHA, LEVELS } from './colormap';
@@ -112,4 +112,17 @@ test('steps follow elapsed time and cell size, carry the fraction and cap a long
   expect(stepsFor(10, 5, b.carry).steps).toBe(3);
   expect(stepsFor(5000, 5, 0)).toEqual({ steps: MAX_STEPS_PER_FRAME, carry: 0 });
   expect(stepsFor(NaN, 5, 0).steps).toBe(4);
+});
+
+test('the canvas band covers the viewport plus overscan and moves only near its edges', () => {
+  // 800 px viewport: 480 px overscan each side, a 1760 px band, 120 px edge margin.
+  expect(placeBand(NaN, 0, 800, 5000)).toEqual({ top: 0, height: 1760 });
+  expect(placeBand(0, 300, 800, 5000).top).toBe(0); // viewport bottom 1100, clear of 1640
+  expect(placeBand(0, 900, 800, 5000).top).toBe(420); // viewport bottom 1700 passes 1640
+  expect(placeBand(420, 600, 800, 5000).top).toBe(420); // 600 is past the top margin of 540
+  expect(placeBand(420, 500, 800, 5000).top).toBe(20); // inside the top margin
+  expect(placeBand(NaN, 4200, 800, 5000)).toEqual({ top: 3240, height: 1760 }); // clamped to the page end
+  expect(placeBand(3240, 4200, 800, 5000).top).toBe(3240);
+  expect(placeBand(NaN, 0, 800, 1200)).toEqual({ top: 0, height: 1200 }); // a short page fits whole
+  expect(placeBand(NaN, -80, 800, 5000).top).toBe(0); // rubber-band overscroll
 });

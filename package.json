@@ -3,9 +3,9 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "predev": "node scripts/prepare-home-scan.mjs",
+    "predev": "node scripts/prepare-home-scan.mjs && node scripts/make-thumbs.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/prepare-home-scan.mjs",
+    "prebuild": "node scripts/prepare-home-scan.mjs && node scripts/make-thumbs.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
@@ -13,13 +13,10 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.13",
-    "@astrojs/react": "^4.4.2",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource/caveat": "^5.3.0",
     "@types/three": "^0.183.0",
     "astro": "^5.17.1",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "three": "^0.183.0"

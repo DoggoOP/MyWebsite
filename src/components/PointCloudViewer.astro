@@ -1,0 +1,48 @@
+---
+import './PointCloudViewer.css';
+
+interface Props {
+  src: string;
+  axesSrc?: string;
+  class?: string;
+  filter?: boolean;
+  circle?: boolean;
+  intro?: boolean;
+}
+
+const { src, axesSrc, class: className, filter = true, circle = false, intro = true } = Astro.props;
+const options = JSON.stringify({ src, axesSrc, filter, circle, intro });
+---
+
+<div
+  class:list={['pcv-wrapper', { 'pcv-circle': circle }, className]}
+  data-pcv={options}
+  data-scan={circle ? '' : undefined}
+  role={circle ? 'img' : undefined}
+  aria-label={circle ? 'Interactive 3D scan of Ethan. Drag to rotate.' : undefined}
+>
+  <div class="pcv-canvas"></div>
+  <div class="pcv-status">Loading point cloud…</div>
+</div>
+
+<script>
+  // three.js loads as its own chunk after the page is up, so the text paints without waiting on it.
+  let cleanups: Array<() => void> = [];
+
+  async function mountAll() {
+    const wrappers = [...document.querySelectorAll<HTMLElement>('[data-pcv]')].filter((w) => !w.dataset.pcvMounted);
+    if (!wrappers.length) return;
+    wrappers.forEach((w) => { w.dataset.pcvMounted = ''; });
+    const { mountPointCloud } = await import('./pointCloud');
+    for (const w of wrappers) {
+      if (!w.isConnected) continue;
+      cleanups.push(mountPointCloud(w, JSON.parse(w.dataset.pcv!)));
+    }
+  }
+
+  document.addEventListener('astro:page-load', () => { void mountAll(); });
+  document.addEventListener('astro:before-swap', () => {
+    cleanups.forEach((c) => c());
+    cleanups = [];
+  });
+</script>

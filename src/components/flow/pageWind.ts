@@ -6,8 +6,9 @@ import { GpuLbm, type RenderOpts } from './gpuLbm';
 import { gridSize, toCell, type Grid } from './grid';
 import { CpuLbm } from './lbmCpu';
 import { solidCentroids, type Disc } from './mask';
+import { karmanStreet, type Vortex } from './wakeSeed';
 import {
-  DRAG_RADIUS, buildMask, canStir, dragForce, readRef, sailsToPage, stepsFor, tunnelPad, viewWindow,
+  DRAG_RADIUS, buildMask, canStir, dragForce, placeBand, readRef, sailsToPage, stepsFor, tunnelPad, viewWindow,
 } from './pageWindParts';
 
 /** The solver surface the orchestrator drives; CpuLbm and GpuLbm both fit. */
@@ -17,6 +18,7 @@ export type SolverLike = {
   setMask(mask: Uint8Array): void;
   initUniform(): void;
   seedWake(col: number, row: number, radiusCells: number): void;
+  seedStreet(street: Vortex[]): void;
   addForce(col: number, row: number, fx: number, fy: number, radiusCells: number): void;
   step(n: number): void;
   vorticity?(): Float32Array;
@@ -96,7 +98,10 @@ export function startPageWind(opts: PageWindOptions): () => void {
   let raf = 0, layoutRaf = 0, drawRaf = 0;
   let lastFrame = -Infinity;
   let lastStep = NaN, carry = 0;
-  let drawnX = NaN, drawnY = NaN;
+  /** The page band the canvas covers (page px), and the tallest viewport seen, which iOS changes as its toolbars hide. */
+  let bandTop = NaN, bandH = 0, tallestView = 0;
+  /** Page px of the wind root's top and its height, measured on layout. */
+  let rootTop = 0, pageH = 0;
   let drag: { id: number; x: number; y: number } | null = null;
   let statFrames = 0, statMs = 0;
   let styleKey = '';
@@ -121,6 +126,8 @@ export function startPageWind(opts: PageWindOptions): () => void {
       ? { cx: box.left + scrollX + box.width / 2, cy: box.top + scrollY + box.height / 2, r: Math.min(box.width, box.height) / 2 }
       : null;
     pad = tunnelPad(root.scrollWidth || innerWidth, disc);
+    rootTop = root === document.documentElement ? 0 : root.getBoundingClientRect().top + scrollY;
+    pageH = root.scrollHeight || innerHeight;
     solidsKey = sailLines.map((l) => (l.length ? `${l[0]},${l[l.length - 1]}` : '')).join('|')
       + (disc ? `|${disc.cx},${disc.cy},${disc.r}` : '') + `|${pad}`;
   }
@@ -180,50 +187,60 @@ export function startPageWind(opts: PageWindOptions): () => void {
     solver.initUniform();
     const solids = mask();
     solver.setMask(solids);
-    for (const c of solidCentroids(solids, grid)) solver.seedWake(c.col, c.row, Math.max(2, c.radius));
+    // The scan circle starts with its whole vortex street laid down the page, so the wake is
+    // developed on the first frame and the sails start in its swirl. Without the circle, the
+    // solids get the start-up kick, which rewrites whole rows and so would cut the street.
+    const d = disc && { col: (disc.cx + pad) / grid.cell - 0.5, row: disc.cy / grid.cell - 0.5, radius: disc.r / grid.cell };
+    if (d) solver.seedStreet(karmanStreet(d, grid.rows));
+    else for (const c of solidCentroids(solids, grid)) solver.seedWake(c.col, c.row, Math.max(2, c.radius));
     if (paused) solver.step(FROZEN_STEPS); // a frozen field still shows the start wakes
+  }
+
+  /** The band for the current scroll; the canvas sits in the page, so only a band move needs a draw. */
+  function band() {
+    tallestView = Math.max(tallestView, innerHeight);
+    return placeBand(bandTop, scrollY, tallestView, rootTop + pageH);
   }
 
   function draw() {
     if (!solver || lost) return;
-    drawnX = scrollX;
-    drawnY = scrollY;
+    const b = band();
+    bandTop = b.top;
+    bandH = b.height;
+    const s = canvas.style;
     if (backend === 'cpu') {
-      // Lattice-resolution fills, scaled up by CSS and shifted by the sub-cell scroll remainder.
-      const { topRow, viewRows, offsetPx } = viewWindow(scrollY, innerHeight, grid.cell);
+      // Lattice-resolution fills for the band, scaled up by CSS.
+      const { topRow, viewRows, offsetPx } = viewWindow(bandTop, bandH, grid.cell);
       if (canvas.width !== grid.cols || canvas.height !== viewRows) {
         canvas.width = grid.cols;
         canvas.height = viewRows;
       }
-      const key = `cpu|${grid.cols * grid.cell}|${viewRows * grid.cell}|${scrollX + pad}|${offsetPx}`;
+      const key = `cpu|${grid.cols * grid.cell}|${viewRows * grid.cell}|${pad}|${bandTop - offsetPx - rootTop}`;
       if (key !== styleKey) {
         styleKey = key;
-        const s = canvas.style;
         s.width = `${grid.cols * grid.cell}px`;
         s.height = `${viewRows * grid.cell}px`;
-        s.transformOrigin = '0 0';
-        s.transform = `translate(${-(scrollX + pad)}px, ${-offsetPx}px)`;
+        s.transform = `translate(${-pad}px, ${bandTop - offsetPx - rootTop}px)`;
       }
       if (painter && solver.vorticity) painter.draw(solver.vorticity(), grid.cols, grid.rows, topRow, viewRows, lut, ref);
       return;
     }
-    // GPU: a viewport-sized canvas; the shader maps each pixel to page space, scroll included.
-    const viewW = document.documentElement.clientWidth || innerWidth, viewH = innerHeight;
+    // GPU: a viewport-wide canvas over the band; the shader maps each pixel to page space.
+    const viewW = document.documentElement.clientWidth || innerWidth;
     const ratio = Math.min(devicePixelRatio || 1, MAX_PIXEL_RATIO);
-    const bw = Math.max(1, Math.round(viewW * ratio)), bh = Math.max(1, Math.round(viewH * ratio));
+    const bw = Math.max(1, Math.round(viewW * ratio)), bh = Math.max(1, Math.round(bandH * ratio));
     if (canvas.width !== bw || canvas.height !== bh) {
       canvas.width = bw;
       canvas.height = bh;
     }
-    const key = `gpu|${viewW}|${viewH}`;
+    const key = `gpu|${viewW}|${bandH}|${bandTop - rootTop}`;
     if (key !== styleKey) {
       styleKey = key;
-      const s = canvas.style;
       s.width = `${viewW}px`;
-      s.height = `${viewH}px`;
-      s.transform = '';
+      s.height = `${bandH}px`;
+      s.transform = `translateY(${bandTop - rootTop}px)`;
     }
-    solver.render?.({ scrollX: scrollX + pad, scrollY, viewW, viewH, cell: grid.cell, pixelRatio: bw / viewW, lut, ref });
+    solver.render?.({ scrollX: pad, scrollY: bandTop, viewW, viewH: bandH, cell: grid.cell, pixelRatio: bw / viewW, lut, ref });
   }
 
   const canRun = () => !stopped && !paused && !lost && !!solver && document.visibilityState !== 'hidden';
@@ -233,8 +250,8 @@ export function startPageWind(opts: PageWindOptions): () => void {
     if (!canRun()) { syncLoop(); return; }
     raf = requestAnimationFrame(frame);
     if (phone() && now - lastFrame < PHONE_FRAME_MS) {
-      // The sim steps at 30 fps, but the fixed canvas follows the page scroll every frame.
-      if (scrollX !== drawnX || scrollY !== drawnY) draw();
+      // The sim steps at 30 fps; between steps only a band move needs a draw.
+      if (band().top !== bandTop) draw();
       return;
     }
     lastFrame = now;
@@ -302,7 +319,7 @@ export function startPageWind(opts: PageWindOptions): () => void {
   function onPause() { paused = !paused; updateButton(); syncLoop(); scheduleDraw(); }
   function onVisibility() { syncLoop(); scheduleDraw(); }
   function onTheme() { lut = themeLut(); scheduleDraw(); }
-  function onScroll() { scheduleDraw(); }
+  function onScroll() { if (band().top !== bandTop) scheduleDraw(); }
 
   function onPointerDown(e: PointerEvent) {
     if (!canStir(e.pointerType, e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;

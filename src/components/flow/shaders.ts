@@ -1,4 +1,5 @@
 import { DX, DY, OPP, WT, OMEGA, LATTICE_SPEED, RHO_MIN, RHO_MAX, VELOCITY_LIMIT } from './constants';
+import { MAX_VORTICES } from './wakeSeed';
 
 /**
  * GLSL ES 3.00 sources for GpuLbm.
@@ -139,6 +140,28 @@ uniform vec2 uPhase;
 
 int wrapX(int x) { return x < 0 ? x + uSize.x : (x >= uSize.x ? x - uSize.x : x); }
 
+uint hash(uint x) {
+  x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
+  return x;
+}
+
+/** 2^e, exactly, for e in the normal float range. */
+float pow2(int e) { return uintBitsToFloat(uint(e + 127) << 23); }
+
+/**
+ * v rounded to a half float, up or down at random in proportion to the remainder (r in
+ * [0, 1)), so the store itself has nothing left to round.
+ */
+float toHalf(float v, float r) {
+  int e = max(int((floatBitsToUint(v) >> 23) & 255u) - 127, -14) - 10;
+  return floor(v * pow2(-e) + r) * pow2(e);
+}
+
+vec4 toHalf(vec4 v, uint h) {
+  vec4 r = vec4(uvec4(h, h >> 8, h >> 16, h >> 24) & 255u) / 256.0 + 1.0 / 512.0;
+  return vec4(toHalf(v.x, r.x), toHalf(v.y, r.y), toHalf(v.z, r.z), toHalf(v.w, r.w));
+}
+
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   if (isSolid(p)) { writeZero(); return; }
@@ -185,6 +208,16 @@ ${pullLines}
   feq(rho, u, ea, eb, e8);
   vec4 fa = vec4(f0, f1, f2, f3), fb = vec4(f4, f5, f6, f7);
   writeState(fa + OMEGA * (ea - fa), fb + OMEGA * (eb - fb), f8 + OMEGA * (e8 - f8), moments);
+#ifdef F16
+  // Apple GPUs truncate floats toward zero when they store half floats. Every step then
+  // shrinks each stored deviation from the inlet flow a little, a drag that damps the
+  // wake until the circle sheds no eddies. Rounding here, at random in proportion to the
+  // remainder, leaves the store nothing to truncate and loses nothing on average.
+  uint h = hash(uint(p.x) * 1973u + uint(p.y) * 9277u + floatBitsToUint(uPhase.x) * 26699u);
+  oA = toHalf(oA, h);
+  oB = toHalf(oB, hash(h + 1u));
+  oC.x = toHalf(oC.x, float(hash(h + 2u) & 255u) / 256.0 + 1.0 / 512.0);
+#endif
 }
 `;
 
@@ -238,6 +271,50 @@ void main() {
   float t = across / (r * 0.8);
   float kick = 0.018 * sin((along - r) * 0.19) * cos(across * 0.13) * exp(-(t * t));
   writeEq(vec2(kick, SPEED));
+}
+`;
+
+/**
+ * wakeSeed.streetVelocity per cell: the free stream plus the street's Lamb–Oseen vortices with
+ * their periodic images, less the row's drift, written as equilibrium. The inlet and outlet
+ * rows keep their state.
+ */
+export const STREET_FS = `${STATE_IN}${LATTICE}${STATE_OUT}
+const int MAX_VORTICES = ${MAX_VORTICES};
+uniform vec4 uVort[MAX_VORTICES]; // col, row, gamma, core
+uniform int uCount;
+uniform sampler2D uDrift; // wakeSeed.streetDrift: texel (row, 0)
+
+float wrapDx(float dx) { float w = float(uSize.x); return dx - w * floor(dx / w + 0.5); }
+
+/** wakeSeed.periodicCot: cot(π(x + iy)/L) as (re, im). */
+vec2 periodicCot(vec2 d) {
+  float L = float(uSize.x);
+  float A = 6.283185307 * d.x / L, B = 6.283185307 * d.y / L;
+  float e = exp(-abs(B));
+  float sech = 2.0 * e / (1.0 + e * e), t = sign(B) * (1.0 - e * e) / (1.0 + e * e);
+  float dn = 1.0 - cos(A) * sech;
+  return vec2(sin(A) * sech / dn, -t / dn);
+}
+
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  copyState(p);
+  if (p.y < 1 || p.y >= uSize.y - 1 || isSolid(p)) return;
+  vec2 c = vec2(p);
+  float L = float(uSize.x);
+  vec2 u = vec2(-texelFetch(uDrift, ivec2(p.y, 0), 0).r, SPEED);
+  for (int i = 0; i < MAX_VORTICES; i++) {
+    if (i >= uCount) break;
+    vec4 v = uVort[i];
+    vec2 d = c - v.xy;
+    float w = wrapDx(d.x);
+    float r2 = w * w + d.y * d.y;
+    if (r2 < 1e-9) continue;
+    vec2 k = periodicCot(d);
+    u += v.z / (2.0 * L) * (1.0 - exp(-r2 / (v.w * v.w))) * vec2(k.y, k.x);
+  }
+  writeEq(clamp(u, -VLIM, VLIM));
 }
 `;
 

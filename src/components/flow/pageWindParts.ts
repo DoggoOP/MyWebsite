@@ -69,6 +69,29 @@ export function stepsFor(dtMs: number, cell: number, carry: number): { steps: nu
   return { steps, carry: steps === MAX_STEPS_PER_FRAME ? 0 : want - steps };
 }
 
+/** The wind canvas covers this fraction of a viewport above and below the viewport. */
+export const BAND_OVERSCAN = 0.6;
+
+/**
+ * The page band, in page px, that the page-anchored wind canvas covers: the viewport plus
+ * overscan on both sides, clamped to the page. The band keeps `prevTop` until the viewport comes
+ * within a quarter of the overscan of an inner edge, so the canvas scrolls with the page and
+ * moves only every few hundred px.
+ */
+export function placeBand(prevTop: number, scrollY: number, viewH: number, pageH: number): { top: number; height: number } {
+  const over = Math.round(viewH * BAND_OVERSCAN);
+  const height = Math.max(1, Math.min(Math.ceil(viewH) + 2 * over, Math.ceil(pageH)));
+  const maxTop = Math.max(0, Math.ceil(pageH) - height);
+  const y = Math.min(Math.max(0, scrollY), Math.max(0, pageH - viewH));
+  const margin = over / 4;
+  if (Number.isFinite(prevTop) && prevTop >= 0 && prevTop <= maxTop
+    && (prevTop === 0 || y >= prevTop + margin)
+    && (prevTop === maxTop || y + viewH <= prevTop + height - margin)) {
+    return { top: prevTop, height };
+  }
+  return { top: Math.min(maxTop, Math.max(0, Math.round(y - over))), height };
+}
+
 /** Rows to draw for a scroll position: the first visible row, one extra row, and the sub-cell offset. */
 export function viewWindow(scrollY: number, viewportH: number, cell: number) {
   const y = Math.max(0, scrollY);
