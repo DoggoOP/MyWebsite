@@ -9,7 +9,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
   <a href="/" class="nav-home" aria-label="Ethan Kong, home">
     <span class="nav-logo">
       <canvas class="nav-flow" aria-hidden="true"></canvas>
-      <span class="nav-core" aria-hidden="true">EK</span>
+      <img class="nav-core" src="/assets/nav-avatar.webp" alt="" width="32" height="32" decoding="async" />
     </span>
     <span class="nav-name">Ethan Kong</span>
   </a>
@@ -49,23 +49,19 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
     height: 48px;
     flex: 0 0 88px;
   }
-  .nav-flow { position: absolute; inset: 0; display: block; width: 88px; height: 48px; filter: blur(.6px); }
+  .nav-flow { position: absolute; inset: 0; display: block; width: 88px; height: 48px; }
   .nav-core {
     position: absolute;
     left: 15px;
     top: 8px;
     z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: var(--bg);
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: -.03em;
+    object-fit: cover;
+    background: var(--scanbg);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--silver) 55%, transparent);
   }
   .nav-name {
     margin-left: -28px;
