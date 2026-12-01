@@ -18,6 +18,7 @@ const hasThumbs = !!stem && existsSync(`public${thumb(640)}`) && existsSync(`pub
 ---
 
 <a href={`/projects/${p.slug}`} class:list={['card', { featured }]}>
+  <div class="rings">
   <div class:list={['thumb', p.data.coverStyle && `thumb-${p.data.coverStyle}`]}>
     {p.data.coverImage
       ? <img
@@ -28,6 +29,7 @@ const hasThumbs = !!stem && existsSync(`public${thumb(640)}`) && existsSync(`pub
           style={p.data.coverPosition && `object-position: ${p.data.coverPosition}`}
         />
       : <canvas data-animation={p.data.animation} aria-hidden="true"></canvas>}
+  </div>
   </div>
   <div class="caption veil">
     <div class="meta">
@@ -50,18 +52,64 @@ const hasThumbs = !!stem && existsSync(`public${thumb(640)}`) && existsSync(`pub
     outline-offset: -1px;
   }
   .featured .thumb { aspect-ratio: 16 / 10; }
+  /* A contour map shows until the image arrives, then the image covers it. */
+  .thumb::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--silver);
+    opacity: 0.35;
+    -webkit-mask: var(--topo) 0 0 / 360px 360px repeat;
+    mask: var(--topo) 0 0 / 360px 360px repeat;
+  }
   .thumb img, .thumb canvas {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
   .thumb-diagram { background: #fff; }
+  .thumb-diagram::before, .thumb-render::before { content: none; }
   .thumb-render { background: #2c2c2a; }
   .thumb-diagram img, .thumb-render img { object-fit: contain; padding: 16px; }
   .card:hover .thumb { outline-color: var(--ink); }
 
-  .caption { margin-top: 14px; }
+  /* Isolines around each thumbnail, rounder further out like the contours around a plateau,
+     hand-drawn uneven. On hover they turn copper and ripple outward. */
+  .rings { position: relative; }
+  .rings::before, .rings::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    border: 1px solid var(--silver);
+    transition: inset 0.35s ease, border-color 0.35s ease, opacity 0.35s ease;
+  }
+  .rings::before {
+    inset: -9px;
+    opacity: 0.42;
+    border-radius: 12px 8px 14px 9px / 9px 13px 8px 12px;
+  }
+  .rings::after {
+    inset: -19px;
+    opacity: 0.2;
+    border-radius: 24px 17px 27px 19px / 18px 26px 16px 23px;
+  }
+  .card:hover .rings::before { inset: -11px; border-color: var(--copper); opacity: 0.9; }
+  .card:hover .rings::after { inset: -23px; border-color: var(--copper); opacity: 0.5; }
+  /* Phones keep 20 px side margins, so the rings sit closer in. */
+  @media (max-width: 600px) {
+    .rings::before { inset: -6px; }
+    .rings::after { inset: -12px; }
+    .card:hover .rings::before { inset: -7px; }
+    .card:hover .rings::after { inset: -14px; }
+    .caption { margin-top: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rings::before, .rings::after { transition: none; }
+  }
+
+  .caption { margin-top: 38px; }
   .meta {
     display: flex;
     align-items: baseline;

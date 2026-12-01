@@ -21,7 +21,7 @@
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   font-size: 14px;
-  color: var(--steel);
+  color: var(--silver);
   pointer-events: none;
 }
 

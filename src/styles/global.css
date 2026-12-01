@@ -1,5 +1,5 @@
 /* Neutral ink and paper. The only colours are the sim's two vorticity signs,
-   copper and steel blue, so the UI and the wind tunnel read as one palette. */
+   copper and silver, so the UI and the wind tunnel read as one palette. */
 :root {
   color-scheme: light dark;
   --bg: #f7f6f2;
@@ -10,7 +10,7 @@
   --rule: #d9d6cc;
   --scanbg: #e9e6de;
   --copper: #c2683a;
-  --steel: #3d6f8c;
+  --silver: #80868d;
 
   --font-body: "Archivo Variable", "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -30,6 +30,7 @@
     --muted: #908f88;
     --rule: #2a2a28;
     --scanbg: #1b1b1a;
+    --silver: #b8bdc3;
   }
 }
 
@@ -135,4 +136,45 @@ button {
 @media (max-width: 600px) {
   .page { padding: calc(var(--nav-h) + var(--s6)) 20px var(--s8); }
   .page-title { font-size: 34px; }
+}
+
+/* Topographic language. One tiling contour map (scripts/make-topo.mjs) and one wavy isoline,
+   both drawn in silver through masks so they follow the theme. The home page's wind already
+   draws its own contours, so the map sits behind the other pages, the footer and the cards. */
+:root {
+  --topo: url(/assets/topo.svg);
+  --isoline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12'%3E%3Cpath d='M0 6Q30 1.5 60 6T120 6' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E");
+}
+
+.topo-page { position: relative; isolation: isolate; }
+.topo-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--silver);
+  opacity: 0.16;
+  -webkit-mask: var(--topo) 0 0 / 720px 720px repeat;
+  mask: var(--topo) 0 0 / 720px 720px repeat;
+}
+
+/* A wavy isoline in place of a straight rule, with a short copper index contour at the start. */
+.isoline { position: relative; }
+.isoline::before, .isoline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 12px;
+  pointer-events: none;
+  -webkit-mask: var(--isoline) 0 0 / 120px 12px repeat-x;
+  mask: var(--isoline) 0 0 / 120px 12px repeat-x;
+}
+.isoline::before { right: 0; background: var(--silver); opacity: 0.7; }
+.isoline::after { width: 120px; background: var(--copper); transform: translateY(5px); }
+
+.prose a:hover, a.text-link:hover {
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
 }

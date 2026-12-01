@@ -73,7 +73,7 @@ const [jibX, jibY] = sails.jib[0];
       </section>
 
       <section id="projects" class="col section">
-        <div class="section-head"><h2 class="veil">Projects</h2><p class="section-count veil">{projects.length} projects</p></div>
+        <div class="section-head isoline"><h2 class="veil">Projects</h2><p class="section-count veil">{projects.length} projects</p></div>
         <ul class="cards cards-featured">
           {featured.map((p) => <li><ProjectCard project={p} featured /></li>)}
         </ul>
@@ -101,7 +101,7 @@ const [jibX, jibY] = sails.jib[0];
       </div>
 
       <section id="classes" class="col section">
-        <div class="section-head"><h2 class="veil">Classes</h2><p class="section-count veil">{units} units</p></div>
+        <div class="section-head isoline"><h2 class="veil">Classes</h2><p class="section-count veil">{units} units</p></div>
         <ClassesChart />
       </section>
     </main>
@@ -256,7 +256,6 @@ const [jibX, jibY] = sails.jib[0];
     gap: 16px;
     padding-bottom: 16px;
     margin-bottom: 64px;
-    border-bottom: 1px solid var(--rule);
   }
   .section-head h2 {
     font-size: 36px;

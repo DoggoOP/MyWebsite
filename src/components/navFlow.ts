@@ -79,8 +79,8 @@ export function startNavFlow(canvas: HTMLCanvasElement): () => void {
   }
   const scheme = window.matchMedia('(prefers-color-scheme: dark)');
   const streaks = {
-    dark: { copper: 'rgba(223,171,130,.58)', steel: 'rgba(135,181,193,.58)' },
-    light: { copper: 'rgba(194,104,58,.6)', steel: 'rgba(61,111,140,.6)' },
+    dark: { copper: 'rgba(223,171,130,.58)', silver: 'rgba(205,209,214,.55)' },
+    light: { copper: 'rgba(194,104,58,.6)', silver: 'rgba(92,98,105,.55)' },
   };
   function draw() {
     const streak = scheme.matches ? streaks.dark : streaks.light;
@@ -97,7 +97,7 @@ export function startNavFlow(canvas: HTMLCanvasElement): () => void {
       const curl = (uy[p + 1] - uy[p - 1] - ux[down] + ux[up]) * 0.5;
       const magnitude = Math.min(1, Math.abs(curl) * 38);
       if (curl >= 0) { data[a] = 195; data[a + 1] = 140; data[a + 2] = 105; }
-      else { data[a] = 77; data[a + 1] = 134; data[a + 2] = 162; }
+      else { data[a] = 160; data[a + 1] = 166; data[a + 2] = 173; }
       data[a + 3] = Math.round(180 * magnitude);
     }
     ctx!.putImageData(image, 0, 0);
@@ -109,7 +109,7 @@ export function startNavFlow(canvas: HTMLCanvasElement): () => void {
       const up = ((Math.floor(particle.y) + H - 1) % H) * W + Math.floor(particle.x);
       const down = ((Math.floor(particle.y) + 1) % H) * W + Math.floor(particle.x);
       const curl = (uy[p + 1] - uy[p - 1] - ux[down] + ux[up]) * 0.5;
-      ctx!.strokeStyle = curl >= 0 ? streak.copper : streak.steel;
+      ctx!.strokeStyle = curl >= 0 ? streak.copper : streak.silver;
       ctx!.beginPath();
       ctx!.moveTo(particle.px - VIEW_X, particle.py - VIEW_Y);
       ctx!.lineTo(particle.x - VIEW_X, particle.y - VIEW_Y);

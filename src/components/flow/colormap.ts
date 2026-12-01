@@ -21,13 +21,13 @@ export function bandOf(w: number, ref: number): number {
 }
 
 /**
- * The site's two colours: copper for one spin, steel blue for the other. Each ramp runs from a
+ * The site's two colours: copper for one spin, silver for the other. Each ramp runs from a
  * soft tint at the first contour to the full colour at the strongest; on the dark page the
  * strong end gets brighter, on the light page darker.
  */
-const RAMPS: Record<Theme, { copper: [string, string]; steel: [string, string] }> = {
-  light: { copper: ['#dba98c', '#8f4220'], steel: ['#9cb9ca', '#244a62'] },
-  dark: { copper: ['#7a4128', '#f0a070'], steel: ['#2f5268', '#9cc6de'] },
+const RAMPS: Record<Theme, { copper: [string, string]; silver: [string, string] }> = {
+  light: { copper: ['#dba98c', '#8f4220'], silver: ['#c3c6ca', '#474c52'] },
+  dark: { copper: ['#7a4128', '#f0a070'], silver: ['#3a3d41', '#dde0e4'] },
 };
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -35,7 +35,7 @@ const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 export function bandColor(band: number, theme: Theme): Rgba {
   if (band === 0) return [0, 0, 0, 0];
   const t = (Math.min(Math.abs(band), LEVELS) - 1) / (LEVELS - 1);
-  const [from, to] = (band > 0 ? RAMPS[theme].copper : RAMPS[theme].steel).map(hex);
+  const [from, to] = (band > 0 ? RAMPS[theme].copper : RAMPS[theme].silver).map(hex);
   const [r, g, b] = from.map((c, i) => Math.round(c + (to[i] - c) * t));
   return [r, g, b, 210 + 5 * Math.abs(band)];
 }

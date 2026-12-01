@@ -375,7 +375,7 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
       const xs = Array.from({ length: N + 1 }, (_, i) => X0 + ((X1 - X0) * i) / N);
 
       // Edge: where the model puts more weight than the market does.
-      ctx.fillStyle = 'rgba(111, 154, 179, 0.3)';
+      ctx.fillStyle = 'rgba(212, 149, 107, 0.22)';
       ctx.beginPath();
       xs.forEach(x => ctx.lineTo(px(x), py(Math.max(pdf(x, MODEL.mu, MODEL.sd), pdf(x, MARKET.mu, MARKET.sd)))));
       [...xs].reverse().forEach(x => ctx.lineTo(px(x), py(pdf(x, MARKET.mu, MARKET.sd))));
@@ -397,12 +397,12 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
       ctx.setLineDash([]);
 
       curve(MODEL.mu, MODEL.sd);
-      ctx.strokeStyle = '#8fb8d0';
+      ctx.strokeStyle = '#d4956b';
       ctx.lineWidth = 2;
       ctx.stroke();
 
       // Where the market actually resolved.
-      ctx.strokeStyle = '#d4956b';
+      ctx.strokeStyle = '#d3d7dc';
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(px(RESULT), top - fs * 0.2); ctx.lineTo(px(RESULT), base); ctx.stroke();
@@ -416,7 +416,7 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
       ctx.textAlign = 'center';
       ctx.fillStyle = '#908f88';
       for (let x = 250; x < X1; x += 50) ctx.fillText(String(x), px(x), base + fs * 1.2);
-      ctx.fillStyle = '#d4956b';
+      ctx.fillStyle = '#d3d7dc';
       ctx.textAlign = 'right';
       ctx.fillText(`Result ${RESULT}`, px(RESULT) - fs * 0.4, top);
       ctx.textAlign = 'left';
@@ -434,8 +434,8 @@ export function initHeroAnimation(type: string, canvas: HTMLCanvasElement): () =
         lx += fs * 1.9 + ctx.measureText(label).width + fs * 1.6;
       };
       key('Market', '#908f88', true);
-      key('Model', '#8fb8d0', false);
-      ctx.fillStyle = 'rgba(111, 154, 179, 0.55)';
+      key('Model', '#d4956b', false);
+      ctx.fillStyle = 'rgba(212, 149, 107, 0.45)';
       ctx.fillRect(lx, ly - fs * 0.4, fs * 0.8, fs * 0.8);
       ctx.fillStyle = '#c6c5bd';
       ctx.fillText('Edge', lx + fs * 1.3, ly);

@@ -10,12 +10,13 @@ test('band index grows on a log scale and saturates', () => {
   expect(bandOf(-0.081, 1)).toBe(-1);
   expect(bandOf(50, 1)).toBe(8);
 });
-test('one spin draws in copper and the other in steel, stronger bands in deeper colour', () => {
+test('one spin draws in copper and the other in silver, stronger bands in deeper colour', () => {
   for (const theme of ['light', 'dark'] as const) {
     const [rP, , bP] = bandColor(4, theme);
     const [rN, , bN] = bandColor(-4, theme);
     expect(rP).toBeGreaterThan(bP + 40); // copper: red over blue
-    expect(bN).toBeGreaterThan(rN + 40); // steel: blue over red
+    expect(Math.abs(bN - rN)).toBeLessThan(24); // silver: near neutral
+    expect(bN).toBeGreaterThanOrEqual(rN); // and a touch cool
   }
   const lum = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
   expect(lum(bandColor(8, 'light'))).toBeLessThan(lum(bandColor(1, 'light'))); // darker on paper

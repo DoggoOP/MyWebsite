@@ -41,7 +41,7 @@ const {
     <slot name="head" />
     <ViewTransitions />
   </head>
-  <body>
+  <body class:list={[{ 'topo-page': !pauseAir }]}>
     {!noNav && <Nav pauseAir={pauseAir} />}
     <slot />
     <script>import '../scripts/webmcp';</script>
