@@ -1,10 +1,10 @@
 ---
 title: Polymarket Trader Bot
-description: Autonomous trading system for Polymarket prediction markets, with data ingestion, ensemble forecasting, execution, and a public performance dashboard.
+description: Autonomous edge trader for Polymarket's Elon Musk tweet-count markets, with streaming market data, distributional forecasting, fee-aware execution, a research harness, and a public performance dashboard.
 tagline: Autonomous prediction market trading
 animation: polymarket
-date: "2025-10-01"
-tags: [python, flask, nextjs, sqlite, trading, railway, bayesian-optimization]
+date: "2025-12-17"
+tags: [python, fastapi, websockets, nextjs, numba, trading, bayesian-optimization]
 order: 4
 links:
   demo: https://polymarketdashboard-production.up.railway.app/
@@ -12,16 +12,17 @@ links:
 
 ## Overview
 
-The bot trades Polymarket prediction markets without supervision, focusing on time-bounded markets with a measurable underlying signal. The bot runs end-to-end on a Railway deployment: data collection, forecasting, edge calculation, order execution, and a live Next.js dashboard. The public dashboard shows performance and bot health; positions and recommendations are private.
+The bot trades Polymarket's Elon Musk markets without supervision. Each market asks how many posts Elon Musk makes on X in a fixed window, with the possible totals split into ranges called brackets, and each bracket trades as a yes-or-no contract. The bot works as an edge trader: the bot watches the live post count, forecasts a probability for every bracket, compares each probability against the bracket's price on the order book, and buys only where the model beats the price by more than the cost of trading. The bot runs end to end on one small server: data collection, forecasting, edge calculation, order execution, and a live Next.js dashboard. The public dashboard shows performance and bot health; positions and recommendations are private.
 
 Most of the work went into catching the bot doing something other than what I thought, usually while looking profitable in a backtest, and then writing a constraint so the same mistake could not happen again. The architecture below is what survived.
 
-I built the system around four loosely coupled stages, each independently testable and replaceable:
+Over a year the project grew from a polling script into about 830 commits and roughly 150,000 lines of Python, about 65,000 of those lines in tests: some 3,800 test functions across 360 files. The system splits into five loosely coupled stages, and I can test or replace each stage alone:
 
-1. **Data collection.** Multi-source polling with fallback chains.
-2. **Forecasting.** An ensemble model that maps observed history to a probability distribution over market outcomes.
-3. **Edge calculation.** The engine compares model probabilities against live CLOB prices and models the spread.
-4. **Execution.** Kelly-sized orders through the Polymarket CLOB API, with a risk cap on every bracket.
+1. **Market data.** Redundant live feeds plus a streaming order-book cache.
+2. **Forecasting.** Distributional models that map observed history to a probability over every market outcome.
+3. **Decision.** The engine compares model probabilities against the live book, net of spread and fees.
+4. **Execution.** A fee-aware execution policy places orders through the Polymarket CLOB, behind a layer of safety guards.
+5. **Research.** A backtester, an event-level replay of real order books, and shadow runs that test changes before real money moves.
 
 ## Live Dashboard
 
@@ -29,15 +30,19 @@ The public performance dashboard at the top of this page shows bot health, equit
 
 [polymarketdashboard-production.up.railway.app](https://polymarketdashboard-production.up.railway.app/)
 
-## Data Collection
+## Market Data
 
-The ingestion layer pulls from multiple sources with fallback chains to handle API outages and rate limits. The layer normalizes raw observations against a time-of-day-aware baseline so the model always operates on comparable, regime-adjusted quantities across different markets and time windows.
+The first version polled every source on a 30-second scheduler and wrote everything to SQLite. That loop meant every decision read prices up to 30 seconds old, and one slow source stalled the whole cycle. I rebuilt the ingestion layer around streams for fresher, more reliable data, not to race other traders (see below for how that went).
 
-A scheduler polls every 30 seconds and persists everything to SQLite in WAL mode so the dashboard can read concurrently without blocking the trading loop. The bot discovers new markets hourly through the Polymarket API and parses each market's measurement window from the market title. The trading window and the resolution window are often different intervals, so the parser matters.
+**Redundant feeds.** Several independent live feeds run at once: a polled primary source, a streaming feed, and a second poller routed through a small Cloudflare Worker relay with retries and shared-secret auth. A merger de-duplicates observations by event ID and keeps the first-sighting timestamp from every feed, so I can audit which feed saw each event first and by how much. When one feed stalls or rate-limits, the others carry the bot. The layer still normalizes raw observations against a time-of-day baseline, so the model always sees comparable quantities across markets and time windows.
+
+**Order-book cache.** A `BookCache` holds the live order book for every market the bot watches. A daemon thread subscribes to the CLOB market websocket, applies a snapshot and then incremental level updates, sends keepalive pings, reconnects with exponential backoff, and resubscribes whenever the set of watched tokens changes. Every read checks staleness, and a stale book falls back to a REST fetch instead of trading on old prices. The cache only reads: the cache holds no keys and cannot sign or place an order, so a bug in the streaming code cannot trade.
+
+**Market discovery.** The bot discovers new markets through the Polymarket API and parses each market's measurement window from the market title. The trading window and the resolution window often cover different intervals, so the parser matters.
 
 ## Forecasting
 
-The forecast layer is an ensemble: multiple independent signals each produce a projection from observed history, and a learned set of weights blends them into a single distribution over final outcomes. The layer fits sigma empirically instead of assuming a value, and maps the resulting distribution onto market brackets with a truncated Normal CDF.
+The first forecast layer was an ensemble: multiple independent signals each produce a projection from observed history, and a learned set of weights blends them into a single distribution over final outcomes, mapped onto market brackets with a truncated Normal CDF. The current forecasting package, about 40 modules, adds distributional models scored with proper probabilistic scoring rules, a calibration layer on top, and a Monte Carlo simulator compiled with Numba so thousands of paths finish inside one decision cycle. Every model change goes through walk-forward evaluation before the model reaches the trading path.
 
 Markets with different resolution horizons behave differently, so the ensemble runs a separate parameter set for each market type, which the optimizer finds. A pre-market warm-start uses the last 48 hours of underlying activity to initialize the ensemble before a market opens for trading, so the bot's first prediction already draws on recent data.
 
@@ -47,9 +52,21 @@ The trading engine compares the model's bracket probabilities against live order
 
 $$\text{edge} = p_{\text{model}} - p_{\text{market}} - \tfrac{1}{2}\,\text{spread}$$
 
-The engine buys brackets with positive edge and sizes each position with a fractional Kelly rule and a per-bracket hard cap so no single position can dominate the portfolio. The engine exits when the model's forecast flips, with trend-aware filters to avoid cutting winners on temporary price moves and a phase-dependent threshold that lets borderline positions ride to resolution rather than churning on noise near bracket boundaries.
+**Execution policy.** Early versions bought every positive-edge bracket with a fractional Kelly size. The current execution policy treats every trade as a choice between four actions: an immediate fill-or-kill order, a passive limit order, a split between the two, or no trade. The policy scores each action by expected net utility, counting maker and taker fees and the probability that a passive order actually fills, and picks the best. Marketable orders walk the real book level by level instead of assuming the top price holds for the full size, and the executor handles partial fills and the exchange's minimum order size. A per-bracket hard cap still keeps any single position from dominating the portfolio.
 
-Orders route through the Polymarket CLOB API. A paper-trading ledger mirrors the live execution path, so strategy changes run end-to-end before real money goes in. Paper and live mode differ only in which broker the engine talks to.
+**Ledger.** Every fill-or-kill result lands in a real-money ledger, and a reconciliation step matches each lot against the market's settlement, so the dashboard P&L comes from the wallet, not from the bot's own beliefs.
+
+**CLOB V2.** When Polymarket moved the CLOB from V1 to V2, with a new EIP-712 signing domain, new contracts, and a new collateral token, I migrated the bot to `py-clob-client-v2` and re-ran the on-chain allowance approvals.
+
+## Safety Guards
+
+Live trading sits behind guards that I wrote as pure functions, so the backtester imports the exact same code the live bot runs.
+
+- **Kill switch.** The bot computes the kill switch from the wallet ledger on every cycle instead of storing a flag, so a crash and restart cannot clear a tripped switch.
+- **Feed-stall guard.** XTracker, the post-count tracker the bot used at the time, sometimes stalled, and a stalled count looks exactly like Elon going quiet. The guard stopped trading whenever XTracker stalled. The bot no longer uses XTracker.
+- **Exits always pass.** No guard ever blocks a sell, so a guard can never trap the bot in a losing position.
+- **Explicit arming.** Real orders require an explicit arm flag. Paper, shadow, and live modes share one code path and differ only at the final order call.
+- **Capped executor.** A capped live executor limits order size and count per cycle.
 
 ## Things I Got Wrong
 
@@ -67,15 +84,25 @@ For a stretch I believed the bot had an execution-speed edge, and that polling f
 
 The order book on Polymarket is thin and fills are slow. My "speed advantage" was me paying the spread to enter positions slightly before the rest of the market priced them correctly for free. The edge comes from being right about the outcome. I rolled back the polling cadence and the order cycle, and the P&L recovered.
 
+That loss raised a better question: how fast does the bot actually need to react to a new post? I ran experiments to answer that, using the first-sighting timestamps from the feed merger and the lag logged next to every decision. The results set the target for the streaming rebuild: the bot needs fresh data, not a race against other traders.
+
 ### The bot was gambling
 
 The worst stretch was watching the dashboard show the bot opening positions on brackets where, by my own model, the edge was effectively zero. The minimum-edge threshold had been a tunable parameter, and at some point the optimizer had quietly driven the threshold to zero on the in-sample data, because in the simulator, with perfectly modeled spreads and no real adverse selection, a tiny edge multiplied by Kelly sizing was still net-positive on average.
 
 Live, that is gambling. Model noise puts the bot randomly long on every bracket of every market, churning capital and bleeding money through spread and slippage. I locked the floor: minimum edge can no longer optimize below a hard threshold, I tightened the abandonment criterion so the bot cuts borderline positions early instead of riding noise, and I made the per-bracket cap more aggressive so a stupid position that slips through can't grow into a real loss.
 
-All three mistakes share one pattern. The optimizer relentlessly minimizes fitness, and the optimizer finds any loophole in the fitness function before I do. Most constraints in this system exist to stop the bot from making money in ways I don't trust.
+### The order ladder that would not stop
 
-## Backtester & Optimizer
+Two live incidents taught me about the executor. In one, a loop kept stacking orders up the book; in the other, part of a multi-leg order filled without the rest, leaving an orphaned leg. Each incident became a structural guard instead of a patch: the bot now checks whether the bot already entered a market, keyed on the market instead of the individual token, and the capped executor bounds what any single cycle can send.
+
+### The slow thread
+
+After the move to websockets, decisions started lagging the book. Logging `lag_ms` next to every paper decision showed the problem: a slow decision path held Python's GIL and starved the websocket thread. I moved the slow work off the hot path, and in the lean daemon I removed SQLite and APScheduler entirely, which cleared the remaining contention.
+
+All of these mistakes share one pattern. The optimizer relentlessly minimizes fitness, and the optimizer finds any loophole in the fitness function before I do. Most constraints in this system exist to stop the bot from making money in ways I don't trust.
+
+## Research Harness
 
 Historical resolution data feeds a tick-level simulator with realistic spread, price impact, and settlement. A Bayesian optimizer tunes the strategy parameters against a fitness function that multiplies P&L, profit factor, Sortino ratio, drawdown, win rate and per-trade efficiency, so no strategy can trade one weakness for a gain elsewhere.
 
@@ -87,12 +114,20 @@ To prevent overfitting on lucky fold compositions, the optimizer:
 - Re-evaluates every new "best" on a fresh fold seed and overwrites unstable peaks in-place inside the GP's training set, so the surrogate model learns to distrust outliers instead of chasing them
 - Holds out a set of markets the optimizer never sees; the in-sample versus out-of-sample gap on that holdout is the final test
 
+The optimizer only tunes parameters; a separate research layer decides whether a change ships:
+
+- **Event-level replay.** An event replay engine rebuilds the real order book event by event, so a backtest fills against the depth that actually existed instead of a modeled spread.
+- **Live/backtest parity.** A comparison script runs the backtester over the same window the live bot traded and reports every decision where the two disagree.
+- **Honest statistics.** Walk-forward and rolling-origin tests, a deflated Sharpe ratio that corrects for the number of variants I tried, and causal-availability checks that count a data point only if the data point existed at decision time.
+- **Pre-registered protocols.** Each experiment starts as a written protocol, including what price-history data cannot prove, such as queue position and partial fills, before any results come in.
+- **Shadow runs.** Candidate versions run in shadow mode on the same live data as the live bot, trading on paper, and a version that does well gets deployed.
+
 Each of these came out of a specific case where an earlier version of the optimizer found a strategy that looked great on aggregate but was secretly dependent on a single lucky market, a single lucky fold composition, or a compounding artifact. The fitness function and fold logic now exist mostly to distrust results.
 
 ## Infrastructure
 
-- **Flask** backend serves predictions, recommendations, portfolio state, and trade history to the dashboard and any external monitoring
-- **APScheduler** drives the data + trading loop on a 30-second cadence aligned to market resolution times
-- **Next.js** dashboard renders live positions, ensemble projections, market consensus comparison, per-bracket edge, and signal breakdowns
-- **Railway** handles continuous deployment from GitHub, environment variable injection, and a persistent volume for the SQLite database
-- **Paper and live mode** switch on a single environment variable, with the same execution path and a different broker
+- **FastAPI daemon.** A lean FastAPI app under uvicorn starts the trading daemon on a background thread, so the `/health` endpoint answers the moment the container boots. The original Flask, APScheduler, and SQLite monolith still runs behind a single flag as a fallback.
+- **Storage.** JSON and JSONL traces and router state live on a persistent volume. The legacy SQLite database grew to about 4.6 GB, and a vacuum script compacted the database to about 2 GB.
+- **Deployment.** A Docker image on `python:3.11-slim` runs on Railway or, through a deploy script, on a 2 vCPU, 4 GB VPS. The script bootstraps the server, pushes code with rsync, copies the environment with locked-down permissions, and manages logs and restarts. The bot uses about 0.5 GB of RAM, and the VPS brought hosting down to \$5 a month. Post-count data costs another \$29 a month.
+- **Dashboard.** A Next.js and Tailwind dashboard reads compatibility endpoints from the daemon and renders health, equity, P&L, and daily trade summaries.
+- **Stack.** Python 3.11, FastAPI, pandas, NumPy, SciPy, Numba, SQLAlchemy, websocket-client, orjson, `py-clob-client-v2`, Next.js, and Cloudflare Workers.

@@ -35,7 +35,7 @@ for (const cover of covers) {
   for (const w of WIDTHS) {
     const dest = new URL(`${name}-${w}.webp`, out);
     if ((await mtime(dest)) >= srcTime) continue;
-    await sharp(src.pathname).resize({ width: w, withoutEnlargement: true }).webp({ quality: 78 }).toFile(dest.pathname);
+    await sharp(src.pathname).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 78 }).toFile(dest.pathname);
     made++;
   }
 }

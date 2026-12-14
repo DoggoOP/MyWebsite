@@ -259,6 +259,23 @@ const linkList = [
     background: var(--scanbg);
     border: 1px solid var(--rule);
   }
+  /* Two portrait photos side by side; phones stack them. */
+  .project-content :global(.pair) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s5);
+    margin: var(--s6) 0 var(--s7);
+  }
+  .project-content :global(.pair figure) { margin: 0; }
+  .project-content :global(.pair video) { width: 100%; }
+  /* A lone portrait photo at half the column, so the photo does not fill a whole screen. */
+  .project-content :global(figure.narrow) { max-width: 50%; margin-inline: auto; }
+  @media (max-width: 599px) {
+    .project-content :global(figure.narrow) { max-width: none; }
+  }
+  @media (max-width: 599px) {
+    .project-content :global(.pair) { grid-template-columns: 1fr; }
+  }
   .project-content :global(figcaption) {
     margin-top: var(--s2);
     color: var(--muted);

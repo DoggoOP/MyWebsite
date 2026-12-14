@@ -1,0 +1,226 @@
+---
+import { simAlt, realAlt, simVel, realVel, IGNITER_FIRE, type Pt } from '../data/hotstage';
+
+const W = 520;
+const H = 280;
+const M = { l: 44, r: 84, t: 14, b: 28 };
+
+interface Panel {
+  id: string;
+  title: string;
+  unit: string;
+  xMax: number;
+  xTicks: number[];
+  yMax: number;
+  yTicks: number[];
+  sim: Pt[];
+  real: Pt[];
+}
+
+const panels: Panel[] = [
+  { id: 'alt', title: 'Altitude', unit: 'm', xMax: 28, xTicks: [0, 5, 10, 15, 20, 25], yMax: 300, yTicks: [0, 100, 200, 300], sim: simAlt, real: realAlt },
+  { id: 'vel', title: 'Vertical velocity, first 3 seconds', unit: 'm/s', xMax: 3, xTicks: [0, 0.5, 1, 1.5, 2, 2.5, 3], yMax: 90, yTicks: [0, 30, 60, 90], sim: simVel, real: realVel },
+];
+
+const sx = (p: Panel, t: number) => M.l + (t / p.xMax) * (W - M.l - M.r);
+const sy = (p: Panel, v: number) => H - M.b - (v / p.yMax) * (H - M.t - M.b);
+const path = (p: Panel, pts: Pt[]) =>
+  pts.map(([t, v], i) => `${i ? 'L' : 'M'}${sx(p, t).toFixed(1)},${sy(p, v).toFixed(1)}`).join('');
+const peak = (pts: Pt[]) => pts.reduce((a, b) => (b[1] > a[1] ? b : a));
+
+// Altitude callouts: both apogees and the barometric spike the Eggtimer logged at about 3 s.
+const alt = panels[0];
+const simApo = peak(simAlt);
+const realApo = peak(realAlt.filter(([t]) => t > 4));
+const spike = peak(realAlt.filter(([t]) => t > 2.9 && t < 3.2));
+const vel = panels[1];
+const simEnd = simVel[simVel.length - 1];
+const realEnd = realVel[realVel.length - 1];
+---
+
+<figure class="hs-chart">
+  <div class="hs-legend" aria-hidden="true">
+    <span><i class="key sim"></i>OpenRocket prediction</span>
+    <span><i class="key real"></i>Eggtimer flight log</span>
+  </div>
+
+  {panels.map((p) => (
+    <div class="hs-panel" data-panel={p.id} data-unit={p.unit} data-xmax={p.xMax} data-sim={JSON.stringify(p.sim)} data-real={JSON.stringify(p.real)}>
+      <div class="hs-title">{p.title} <span>({p.unit}) against time (s)</span></div>
+      <div class="hs-plot">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${p.title} of the booster: OpenRocket prediction against the Eggtimer flight log`}>
+          {p.yTicks.map((v) => (
+            <g>
+              <line x1={M.l} x2={W - M.r} y1={sy(p, v)} y2={sy(p, v)} class="grid" />
+              <text x={M.l - 8} y={sy(p, v) + 4} text-anchor="end" class="tick">{v}</text>
+            </g>
+          ))}
+          {p.xTicks.map((t) => (
+            <text x={sx(p, t)} y={H - M.b + 18} text-anchor="middle" class="tick">{t}</text>
+          ))}
+
+          {p.id === 'vel' && (
+            <g>
+              <line x1={sx(p, IGNITER_FIRE)} x2={sx(p, IGNITER_FIRE)} y1={M.t} y2={H - M.b} class="ref" />
+              <text x={sx(p, IGNITER_FIRE) - 6} y={M.t + 10} text-anchor="end" class="note">upper motor lights, 1.7 s</text>
+            </g>
+          )}
+
+          <path d={path(p, p.sim)} class="line sim" />
+          <path d={path(p, p.real)} class="line real" />
+
+          {p.id === 'alt' && (
+            <g>
+              <circle cx={sx(alt, simApo[0])} cy={sy(alt, simApo[1])} r="4" class="dot sim" />
+              <text x={sx(alt, simApo[0]) + 9} y={sy(alt, simApo[1]) + 4} class="hs-label">{Math.round(simApo[1])} m predicted</text>
+              <circle cx={sx(alt, realApo[0])} cy={sy(alt, realApo[1])} r="4" class="dot real" />
+              <text x={sx(alt, realApo[0]) + 9} y={sy(alt, realApo[1]) + 16} class="hs-label">{Math.round(realApo[1])} m flown</text>
+              <text x={sx(alt, spike[0]) + 7} y={sy(alt, spike[1]) - 6} class="note">pressure spike</text>
+            </g>
+          )}
+          {p.id === 'vel' && (
+            <g>
+              <text x={sx(vel, simEnd[0]) + 8} y={sy(vel, simEnd[1]) + 4} class="hs-label">OpenRocket</text>
+              <text x={sx(vel, realEnd[0]) + 8} y={sy(vel, realEnd[1]) + 4} class="hs-label">Eggtimer</text>
+            </g>
+          )}
+
+          <g class="hover" visibility="hidden">
+            <line y1={M.t} y2={H - M.b} class="cross" />
+            <circle r="4" class="dot sim" />
+            <circle r="4" class="dot real" />
+          </g>
+          <rect x={M.l} y={M.t} width={W - M.l - M.r} height={H - M.t - M.b} class="hit" data-l={M.l} data-r={W - M.r} data-t={M.t} data-b={H - M.b} data-ymax={p.yMax} />
+        </svg>
+        <div class="hs-tip" hidden></div>
+      </div>
+    </div>
+  ))}
+
+  <details class="hs-table">
+    <summary>Numbers behind the charts</summary>
+    <table>
+      <thead><tr><th></th><th>OpenRocket</th><th>Eggtimer</th></tr></thead>
+      <tbody>
+        <tr><td>Apogee</td><td>{Math.round(simApo[1])} m at {simApo[0].toFixed(1)} s</td><td>{Math.round(realApo[1])} m at {realApo[0].toFixed(1)} s</td></tr>
+        <tr><td>Peak velocity</td><td>{peak(simVel)[1].toFixed(0)} m/s</td><td>{peak(realVel)[1].toFixed(0)} m/s</td></tr>
+        <tr><td>Velocity at 2.3 s</td><td>{simVel.find(([t]) => t >= 2.3)![1].toFixed(0)} m/s</td><td>{realVel.find(([t]) => t >= 2.3)![1].toFixed(0)} m/s</td></tr>
+        <tr><td>Booster chute out</td><td>16.4 s</td><td>about 12.5 s</td></tr>
+      </tbody>
+    </table>
+  </details>
+  <figcaption>The booster's flight: OpenRocket against the Eggtimer log. The Eggtimer starts the log clock once the Eggtimer detects launch, so the logged climb runs a few tenths of a second ahead of the simulation. Hover or tap the charts to read both values at one time.</figcaption>
+</figure>
+
+<script>
+  type Pt = [number, number];
+  const at = (pts: Pt[], t: number): number | null => {
+    if (t < pts[0][0] || t > pts[pts.length - 1][0]) return null;
+    let i = 1;
+    while (i < pts.length - 1 && pts[i][0] < t) i++;
+    const [t0, v0] = pts[i - 1];
+    const [t1, v1] = pts[i];
+    return t1 === t0 ? v1 : v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+  };
+
+  document.querySelectorAll<HTMLElement>('.hs-panel').forEach((fig) => {
+    const svg = fig.querySelector('svg')!;
+    const hit = fig.querySelector<SVGRectElement>('.hit')!;
+    const hover = fig.querySelector<SVGGElement>('.hover')!;
+    const cross = hover.querySelector('line')!;
+    const [simDot, realDot] = hover.querySelectorAll('circle');
+    const tip = fig.querySelector<HTMLElement>('.hs-tip')!;
+    const sim: Pt[] = JSON.parse(fig.dataset.sim!);
+    const real: Pt[] = JSON.parse(fig.dataset.real!);
+    const unit = fig.dataset.unit!;
+    const xMax = Number(fig.dataset.xmax);
+    const { l, r, t: top, b, ymax } = hit.dataset;
+    const L = Number(l), R = Number(r), T = Number(top), B = Number(b), YM = Number(ymax);
+
+    const show = (clientX: number) => {
+      const box = svg.getBoundingClientRect();
+      const vx = ((clientX - box.left) / box.width) * svg.viewBox.baseVal.width;
+      const t = Math.max(0, Math.min(xMax, ((vx - L) / (R - L)) * xMax));
+      const x = L + (t / xMax) * (R - L);
+      const y = (v: number) => B - (v / YM) * (B - T);
+      const vs = at(sim, t);
+      const vr = at(real, t);
+      cross.setAttribute('x1', String(x));
+      cross.setAttribute('x2', String(x));
+      for (const [dot, v] of [[simDot, vs], [realDot, vr]] as const) {
+        dot.setAttribute('visibility', v === null ? 'hidden' : 'visible');
+        if (v !== null) { dot.setAttribute('cx', String(x)); dot.setAttribute('cy', String(y(v))); }
+      }
+      hover.setAttribute('visibility', 'visible');
+      tip.replaceChildren();
+      const head = document.createElement('b');
+      head.textContent = `${t.toFixed(2)} s`;
+      tip.append(head);
+      for (const [name, cls, v] of [['OpenRocket', 'sim', vs], ['Eggtimer', 'real', vr]] as const) {
+        const row = document.createElement('div');
+        const key = document.createElement('i');
+        key.className = `key ${cls}`;
+        row.append(key, `${name} ${v === null ? '–' : `${Math.round(v)} ${unit}`}`);
+        tip.append(row);
+      }
+      tip.hidden = false;
+      const px = (x / svg.viewBox.baseVal.width) * box.width;
+      tip.style.left = `${px}px`;
+      tip.classList.toggle('flip', px > box.width * 0.6);
+    };
+    const hide = () => { hover.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    hit.addEventListener('pointermove', (e) => show(e.clientX));
+    hit.addEventListener('pointerdown', (e) => show(e.clientX));
+    hit.addEventListener('pointerleave', hide);
+  });
+</script>
+
+<style>
+  .hs-chart { --sim: #5b6168; display: grid; gap: 28px; }
+  @media (prefers-color-scheme: dark) { .hs-chart { --sim: #959ba2; } }
+  .hs-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; color: var(--ink2); }
+  .hs-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .key { display: inline-block; width: 16px; height: 2px; border-radius: 1px; flex: none; }
+  .key.sim { background: var(--sim); }
+  .key.real { background: var(--copper); }
+    .hs-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .hs-title span { font-weight: 400; color: var(--muted); }
+  .hs-plot { position: relative; }
+  .hs-plot svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+  .grid { stroke: var(--rule); stroke-width: 1; }
+  .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .hs-label { font-size: 12px; fill: var(--ink2); }
+  .note { font-size: 11px; fill: var(--muted); }
+  .hs-plot text { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  .ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .line.sim { stroke: var(--sim); }
+  .line.real { stroke: var(--copper); }
+  .dot { stroke: var(--bg); stroke-width: 2; }
+  .dot.sim { fill: var(--sim); }
+  .dot.real { fill: var(--copper); }
+  .cross { stroke: var(--muted); stroke-width: 1; }
+  .hit { fill: transparent; cursor: crosshair; }
+  .hs-tip {
+    position: absolute;
+    top: 8px;
+    transform: translateX(12px);
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .hs-tip.flip { transform: translateX(calc(-100% - 12px)); }
+  .hs-tip div { display: flex; align-items: center; gap: 6px; }
+  .hs-table { font-size: 13px; color: var(--ink2); }
+  .hs-table summary { cursor: pointer; color: var(--muted); }
+  @media (max-width: 599px) {
+    .tick, .note { font-size: 15px; }
+    .hs-label { font-size: 16px; }
+  }
+</style>

@@ -2,19 +2,21 @@
 title: Rocketry
 description: High-power rocketry with the Stanford Space Initiative. I hold NAR Level 1 certification and have built a single-stage Level 2 rocket and a two-stage hot-staging rocket.
 tagline: High-power rocketry with Stanford Space Initiative
-coverImage: /assets/l2-rocket-built.jpg
-coverPosition: 50% 4%
+coverImage: /assets/hotstage-postflight.jpg
+coverPosition: 50% 40%
 animation: rocketry
 date: "2025-09-01"
 tags: [rocketry, propulsion, cad, fmea, aerospace, ssi]
 order: 5
 ---
 
+import HotStageChart from '../../components/HotStageChart.astro';
+
 ## Overview
 
-I'm on the Stanford Space Initiative's Rocketry and Liquid Propulsion teams. I earned my **NAR High Power Rocketry Level 1 certification** with an I-motor rocket I designed and built, which reached about 800 m and landed under the parachute. Since then I have designed and built a single-stage Level 2 rocket and a two-stage hot-staging rocket, and both fly on December 12, 2026.
+I'm on the Stanford Space Initiative's Rocketry and Liquid Propulsion teams. I earned my **NAR High Power Rocketry Level 1 certification** with an I-motor rocket I designed and built, which reached about 800 m and landed under the parachute. Since then I have designed and built a single-stage Level 2 rocket and a two-stage hot-staging rocket. On December 12, 2026, I flew both from one airframe: the Level 2 flight first, then the same rocket 20 minutes later as the booster of the hot-staging stack. Both flights went to plan, and every part came home intact.
 
-## Level 1 Certification Flight
+## Level 1 Certification
 
 I designed and built the Level 1 rocket end to end, and the flight reached about 800 m.
 
@@ -30,7 +32,7 @@ The work included:
 - Motor ejection charge sizing for deployment at apogee
 - An 800 m flight and a clean recovery, which earned the certification
 
-## Level 2 Rocket
+## Designing the Level 2 Rocket
 
 My Level 2 rocket is a single-stage airframe, **111 cm long with a 10.2 cm maximum diameter**, that I designed around a J420R motor. In OpenRocket the rocket weighs 1454 g empty and 2104 g with the motor loaded. The simulation peaks at about 257 m/s (Mach 0.76) at burnout, then coasts to about 1,055 m.
 
@@ -39,52 +41,134 @@ My Level 2 rocket is a single-stage airframe, **111 cm long with a 10.2 cm maxim
   <figcaption>The Level 2 rocket in OpenRocket. The CG sits 69.3 cm from the nose tip and the CP 83.4 cm, a margin of 1.39 calibers at Mach 0.3.</figcaption>
 </figure>
 
+**Stability.** I used OpenRocket to keep the center of gravity (CG) ahead of the center of pressure (CP). The distance between the two, divided by the body diameter, gives the stability margin in calibers. With too little margin, a gust can turn the rocket sideways. With too much, the rocket weathercocks hard into the wind as the rocket leaves the rail. The Level 2 rocket sits at 1.39 calibers at Mach 0.3. The CP shifts as speed rises, and the Level 2 rocket reaches Mach 0.76, so the margin at Mach 0.3 serves as a first check.
+
 <figure>
   <img src="/assets/l2-sim.png" alt="OpenRocket simulation plot of altitude, vertical velocity, and vertical acceleration against time for the Level 2 rocket" loading="lazy" />
   <figcaption>Simulated Level 2 flight on the J420R. The motor burns out about 1.6 s after liftoff, the rocket coasts to about 1,055 m at roughly 12 s, and the parachute deploys at apogee.</figcaption>
 </figure>
 
-## Hot-Staging Rocket
+## Building the Airframe
 
-The hot-staging rocket is a **two-stage vehicle, 131 cm long** with the same 10.2 cm diameter. In hot staging, the upper motor lights while the two stages still sit together, and the upper motor's exhaust pushes the stages apart. Each stage carries a fin set, because the upper stage flies alone after separation and needs fins to stay stable.
-
-I was trying to mimic **Starship's structure**: a booster below, a vented hot-staging ring, and an upper stage carrying the payload. I used a heavy nose cone to simulate that payload mass.
-
-<figure>
-  <img src="/assets/l2-rocket-built.jpg" alt="White and black two-stage rocket with wooden fins on both stages and a vented black interstage, standing in a workshop" loading="lazy" />
-  <figcaption>The assembled hot-staging rocket in the workshop. The black ring between the stages is the vented interstage.</figcaption>
-</figure>
-
-<figure>
-  <img src="/assets/l2-rocket-cad.png" alt="CAD rendering of the hot-staging rocket with a nose cone, two body sections, vented interstage, and fins on both stages" loading="lazy" />
-  <figcaption>The hot-staging rocket in CAD, including the interstage and both fin sets.</figcaption>
-</figure>
-
-<figure>
-  <img src="/assets/hotstage-openrocket.png" alt="OpenRocket side view of the two-stage hot-staging rocket showing both stages, motor mounts, fins, CG and CP markers" loading="lazy" />
-  <figcaption>The full stack in OpenRocket. With the CG at 73.8 cm and the CP at 89.4 cm, the margin is 1.53 calibers at Mach 0.3. Loaded mass is 1985 g.</figcaption>
-</figure>
-
-<figure>
-  <img src="/assets/hotstage-sim.png" alt="OpenRocket simulation plot showing altitude, vertical velocity, and vertical acceleration for both stages of the hot-staging rocket" loading="lazy" />
-  <figcaption>Simulated flight on G80T and H100W motors. The upper motor lights and the stages separate about 1.7 s after liftoff. The booster coasts to about 290 m, and the upper stage reaches 858 m with a peak speed of 182 m/s.</figcaption>
-</figure>
-
-**Hot-staging rings.** The interstage is a black PC-CF ring with rectangular vents around the circumference. When the upper motor lights, the vents let exhaust escape from the gap between the stages instead of trapping hot gas against the top of the booster. I printed the ring in PC-CF for better thermal resistance next to the upper motor's exhaust, and sized the vents to balance two needs: enough open area for the exhaust to escape, and enough material between the vents to hold the ring together.
-
-**FMEA.** I ran a failure mode and effects analysis across avionics, pyrotechnics, staging sequence, and recovery systems to find and mitigate single-point failures before flight.
-
-## Stability Analysis
-
-For both rockets I used OpenRocket to keep the center of gravity (CG) ahead of the center of pressure (CP). The distance between the two, divided by the body diameter, is the stability margin in calibers. With too little margin, a gust can turn the rocket sideways. With too much, the rocket weathercocks hard into the wind as the rocket leaves the rail. Both designs sit between 1 and 2 calibers at Mach 0.3: 1.39 for the Level 2 rocket and 1.53 for the hot-staging stack. The CP shifts as speed rises, and the Level 2 rocket reaches Mach 0.76, so the margin at Mach 0.3 is a first check.
-
-## Building
+I built the Level 2 airframe to do double duty: one flight as a single-stage rocket, then a second flight as the booster of a two-stage rocket.
 
 **PC-CF nose cones.** I printed the nose cones for both rockets in PC-CF, a polycarbonate with chopped carbon fiber mixed in. PC-CF is stiffer than PLA and holds shape at much higher temperatures, so a nose cone sitting in the sun at the launch field will not soften or warp.
 
 **Fiberglass layups.** I glassed the fins on both rockets with a three-layer wet layup, wetting each layer of glass cloth with epoxy by hand and curing without a vacuum bag. The glass stiffens the fins against flutter and protects the fin edges on landing.
 
-## Liquid Propulsion
+## Designing the Hot-Staging Rocket
+
+The hot-staging rocket is a **two-stage vehicle, 131 cm long** with the same 10.2 cm diameter. In hot staging, the upper motor lights while the two stages still sit together, and the upper motor's exhaust pushes the stages apart. Each stage carries a fin set, because the upper stage flies alone after separation and needs fins to stay stable.
+
+I was trying to mimic **Starship's structure**: a booster below, a vented hot-staging ring, and an upper stage carrying the payload. I used a heavy nose cone to simulate that payload mass.
+
+<div class="pair">
+  <figure>
+    <img src="/assets/l2-rocket-cad.png" alt="CAD rendering of the hot-staging rocket with a nose cone, two body sections, vented interstage, and fins on both stages" loading="lazy" />
+    <figcaption>The hot-staging rocket in CAD, including the interstage and both fin sets.</figcaption>
+  </figure>
+  <figure>
+    <img src="/assets/l2-rocket-built.jpg" alt="White and black two-stage rocket with wooden fins on both stages and a vented black interstage, standing in a workshop" loading="lazy" />
+    <figcaption>The assembled hot-staging rocket in the workshop. The black ring between the stages is the vented interstage.</figcaption>
+  </figure>
+</div>
+
+**Hot-staging rings.** The interstage is a black PC-CF ring with rectangular vents around the circumference. When the upper motor lights, the vents let exhaust escape from the gap between the stages instead of trapping hot gas against the top of the booster. I printed the ring in PC-CF for better thermal resistance next to the upper motor's exhaust, and sized the vents to balance two needs: enough open area for the exhaust to escape, and enough material between the vents to hold the ring together.
+
+The second stage changes the stability picture: the full stack needs a safe margin, and so does the upper stage flying alone after separation. An earlier iteration of the full stack sat at 1.53 calibers.
+
+<figure>
+  <img src="/assets/hotstage-openrocket.png" alt="OpenRocket side view of the two-stage hot-staging rocket showing both stages, motor mounts, fins, CG and CP markers" loading="lazy" />
+  <figcaption>An earlier iteration of the stack in OpenRocket. With the CG at 73.8 cm and the CP at 89.4 cm, the margin is 1.53 calibers at Mach 0.3. Loaded mass is 1985 g.</figcaption>
+</figure>
+
+**FMEA.** I ran a failure mode and effects analysis across avionics, pyrotechnics, staging sequence, and recovery systems to find and mitigate single-point failures before flight.
+
+## Flight Prep
+
+**Thrust to weight.** The full stack weighs 2069 g, with the booster at 1178 g and the upper stage at 891 g, both loaded. On the pad the H100 averages 100 N against the whole stack, a thrust-to-weight ratio of 4.9 and about 38 m/s² of net acceleration. After staging, the H135 averages 135 N against the 891 g upper stage alone: a thrust-to-weight ratio of 15.4 and about 142 m/s², or 14 g. The booster sees the opposite. For the moment the upper motor fires straight down into the booster, the booster feels 100 N up from the H100 and up to 135 N down from the H135 plume. With gravity added, the booster slows at up to 39.5 m/s² while the upper stage pulls away at 142 m/s², so the stages separate at about 181 m/s².
+
+**Choosing when to light the upper stage.** OpenRocket stages the rocket 1.65 s after liftoff, and I set the Eggtimer to fire the upper igniter at about the same point. At 1.65 s the H100 still burns, with burnout near 2.4 s, so the stack never coasts and loses speed before the upper motor takes over. By then the stack also moves at about 75 m/s, fast enough for the upper-stage fins to hold a straight course after separation.
+
+<figure>
+<img src="/assets/hotstage-sim.png" alt="OpenRocket simulation plot showing altitude, vertical velocity, and vertical acceleration for both stages of the hot-staging rocket" loading="lazy" />
+<figcaption>Simulated flight of the earlier iteration on G80T and H100W motors. The upper motor lights and the stages separate about 1.7 s after liftoff. The booster coasts to about 290 m, and the upper stage reaches 858 m with a peak speed of 182 m/s.</figcaption>
+</figure>
+
+**Drilling the delays.** Each motor carries a delay grain that fires the ejection charge a set time after burnout, and the reloads ship with a long delay. I took the coast time from burnout to apogee out of OpenRocket for each motor and drilled each delay down with the delay tool to match. OpenRocket put the upper stage's best delay at 10.05 s, so the H135 flew with a 10 s delay.
+
+**The booster's ejection.** OpenRocket has no model of the upper motor's plume pushing down on the booster. That push slows the booster right at staging, so the real booster tops out lower and sooner than the simulation says, and a delay set from the simulation fires late, with the booster already falling. I considered drilling the booster delay shorter to make up for the push. In the end I left the delay alone, and the booster came down without a scratch.
+
+**Thermal check on the staging ring.** The upper motor fires straight into the PC-CF staging ring, so I checked whether the ring would survive the flame. APCP, the ammonium perchlorate composite propellant in both motors, burns at about 3000 K, and I assumed a 15 cm flame. The ring only sees that flame until the upper stage pulls 15 cm away, and at 181 m/s² of separation that takes about 0.04 s.
+
+On the other side of the budget, the ring weighs 300 g, and PC-CF has a specific heat near 1.2 J/g·K. Heating the whole ring from 15 °C to the glass transition near 145 °C takes about 47 kJ. The H135 pushes out about 0.07 kg of exhaust per second (135 N at an exhaust velocity near 1900 m/s), and cooling that exhaust from 3000 K down to air temperature releases about 385 kW. Even if the ring soaked up every watt of the plume, the ring would need about 0.12 s to reach the glass transition, three times longer than the flame stays on the ring. In practice only a small share of the plume's heat reaches the ring, so the real margin runs far larger. The ring came back sooty and intact.
+
+## Launch Day
+
+I flew the Level 2 rocket first.
+
+<div class="pair">
+  <figure>
+    <video src="/assets/l2-launch.mp4" controls playsInline preload="metadata" poster="/assets/l2-launch-poster.jpg" aria-label="The Level 2 rocket lifting off the pad and climbing out of frame"></video>
+    <figcaption>The Level 2 flight.</figcaption>
+  </figure>
+  <figure>
+    <img src="/assets/l2-recovery.jpg" alt="The Level 2 rocket lying in dry grass with the orange parachute and shock cord stretched out beside the airframe" loading="lazy" />
+    <figcaption>The Level 2 rocket after landing under the parachute.</figcaption>
+  </figure>
+</div>
+
+**A 20-minute turnaround.** The hot-staging rocket uses the Level 2 airframe as the booster, so after recovery I converted the rocket at the field. I pulled the nose cone and fit the PC-CF staging ring in place of the nose cone, added the avionics, and swapped the motors: an H100 in the booster and an H135 in the upper stage. The avionics center on an Eggtimer flight computer in the booster, which logs barometric altitude and fires the igniter for the upper motor. Twenty minutes after the Level 2 landing, the hot-staging rocket sat on the pad.
+
+<figure class="narrow">
+  <img src="/assets/hotstage-preflight.jpg" alt="The hot-staging rocket held upright on the launch field, with a black upper stage on top of the staging ring and the white booster below" loading="lazy" />
+  <figcaption>The hot-staging stack before flight.</figcaption>
+</figure>
+
+<figure>
+  <video src="/assets/hotstage-launch.mp4" controls playsInline preload="metadata" poster="/assets/hotstage-launch-poster.jpg" aria-label="Split view of the hot-staging flight: an onboard camera looking down the booster as the upper motor lights, beside a ground view of the climb"></video>
+  <figcaption>The hot-staging flight. The onboard camera on the left rides the upper stage and looks back down the body; the white flash early in the climb comes from the upper motor lighting.</figcaption>
+</figure>
+
+<figure>
+  <img src="/assets/hotstage-onboard.jpg" alt="Onboard camera frame looking down the side of the upper stage past a fin, with a white puff of exhaust venting out of the staging ring" loading="lazy" />
+  <figcaption>Exhaust venting out of the staging ring as the upper motor lights, seen from the onboard camera.</figcaption>
+</figure>
+
+Both stages came down under their parachutes and landed without damage.
+
+<div class="pair">
+  <figure>
+  <img src="/assets/hotstage-booster-recovery.jpg" alt="The booster lying in tall grass with an orange parachute and red protector spread out at the top of the airframe" loading="lazy" />
+  <figcaption>The booster in the grass after landing.</figcaption>
+  </figure>
+  <figure>
+    <img src="/assets/hotstage-postflight.jpg" alt="The recovered hot-staging rocket reassembled upright on a blue tarp, with soot streaks along the body and the nose cone resting beside the fins" loading="lazy" />
+    <figcaption>The same stack after flight, reassembled with soot from the upper motor.</figcaption>
+  </figure>
+</div>
+
+<figure>
+  <img src="/assets/hotstage-upper-recovery.jpg" alt="A wide view of a green field with the upper stage, shock cord, and a green parachute lying in the grass" loading="lazy" />
+  <figcaption>The upper stage and parachute in the field.</figcaption>
+</figure>
+
+<figure>
+  <video src="/assets/hotstage-booster-smoke.mp4" controls playsInline preload="metadata" poster="/assets/hotstage-booster-smoke-poster.jpg" aria-label="Close view of the open top of the recovered booster in the grass, next to the parachute and shock cord"></video>
+  <figcaption>The open top of the booster at recovery, where the upper motor fired.</figcaption>
+</figure>
+
+## Booster Flight: OpenRocket vs. Eggtimer
+
+<HotStageChart />
+
+The Eggtimer logged the booster's altitude for the whole flight, which gives a direct check on OpenRocket. OpenRocket predicted a 279 m apogee for the booster at 7.4 s. The booster reached 204 m at 6.6 s, lower and sooner, as the plume push predicts.
+
+The velocity chart shows where the altitude went. The Eggtimer fired the upper igniter at 1.70 s on the log clock. From 64 m/s at ignition, the booster slowed to 41 m/s by 2.3 s, about 38 m/s² of deceleration and close to the 39.5 m/s² estimate above. Over the same stretch OpenRocket, with no plume in the model, had the booster still speeding up to 85 m/s. The barometer also picks up pressure from the plume and from separation, so I treat the close match as a rough check, not a measurement. The same effect explains the spike near 3 s: the altitude jumps about 55 m and falls back within a quarter second, and the Eggtimer briefly flagged the spike as apogee.
+
+The booster's chute came out at about 12.5 s, 6 s after the real apogee, with the booster falling at about 35 m/s.
+
+## Next: Liquid Propulsion
 
 **Chamber-wall heat-transfer analysis.** I modeled the combustion chamber wall temperature during the burn to guide the material choice and wall thickness for the motor case.
 
