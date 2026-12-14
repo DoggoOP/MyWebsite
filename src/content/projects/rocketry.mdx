@@ -1,6 +1,6 @@
 ---
 title: Rocketry
-description: High-power rocketry with the Stanford Space Initiative. I hold NAR Level 1 certification and have built a single-stage Level 2 rocket and a two-stage hot-staging rocket.
+description: High-power rocketry with the Stanford Space Initiative. I hold NAR Level 2 certification and have built a single-stage Level 2 rocket and a two-stage hot-staging rocket.
 tagline: High-power rocketry with Stanford Space Initiative
 coverImage: /assets/hotstage-postflight.jpg
 coverPosition: 50% 40%
@@ -14,7 +14,7 @@ import HotStageChart from '../../components/HotStageChart.astro';
 
 ## Overview
 
-I'm on the Stanford Space Initiative's Rocketry and Liquid Propulsion teams. I earned my **NAR High Power Rocketry Level 1 certification** with an I-motor rocket I designed and built, which reached about 800 m and landed under the parachute. Since then I have designed and built a single-stage Level 2 rocket and a two-stage hot-staging rocket. On December 12, 2026, I flew both from one airframe: the Level 2 flight first, then the same rocket 20 minutes later as the booster of the hot-staging stack. Both flights went to plan, and every part came home intact.
+I'm on the Stanford Space Initiative's Rocketry and Liquid Propulsion teams. I earned my **NAR High Power Rocketry Level 1 certification** with an I-motor rocket I designed and built, which reached about 800 m and landed under the parachute. Since then I have designed and built a single-stage Level 2 rocket and a two-stage hot-staging rocket. On December 12, 2026, I flew both from one airframe: the Level 2 flight first, which earned my **NAR Level 2 certification**, then the same rocket 20 minutes later as the booster of the hot-staging stack. Both flights went to plan, and every part came home intact.
 
 ## Level 1 Certification
 
@@ -34,18 +34,18 @@ The work included:
 
 ## Designing the Level 2 Rocket
 
-My Level 2 rocket is a single-stage airframe, **111 cm long with a 10.2 cm maximum diameter**, that I designed around a J420R motor. In OpenRocket the rocket weighs 1454 g empty and 2104 g with the motor loaded. The simulation peaks at about 257 m/s (Mach 0.76) at burnout, then coasts to about 1,055 m.
+My Level 2 rocket is a single-stage airframe, **111 cm long with a 10.2 cm maximum diameter**, that I first designed around a J420R motor and flew on an AeroTech J270W. With the J270W loaded, OpenRocket puts the rocket at 2098 g, against 1456 g empty. The simulation peaks at about 245 m/s (Mach 0.72) about 2 s after liftoff, then coasts to about 1,150 m at 13 s.
 
 <figure>
   <img src="/assets/l2-openrocket.png" alt="OpenRocket side view of the Level 2 rocket showing nose cone, body tube, motor mount, fins, CG and CP markers" loading="lazy" />
-  <figcaption>The Level 2 rocket in OpenRocket. The CG sits 69.3 cm from the nose tip and the CP 83.4 cm, a margin of 1.39 calibers at Mach 0.3.</figcaption>
+  <figcaption>The Level 2 rocket in OpenRocket with the J420R loaded. The CG sits 69.3 cm from the nose tip and the CP 83.4 cm, a margin of 1.39 calibers at Mach 0.3. The J270W moves the CG only to 69.2 cm.</figcaption>
 </figure>
 
-**Stability.** I used OpenRocket to keep the center of gravity (CG) ahead of the center of pressure (CP). The distance between the two, divided by the body diameter, gives the stability margin in calibers. With too little margin, a gust can turn the rocket sideways. With too much, the rocket weathercocks hard into the wind as the rocket leaves the rail. The Level 2 rocket sits at 1.39 calibers at Mach 0.3. The CP shifts as speed rises, and the Level 2 rocket reaches Mach 0.76, so the margin at Mach 0.3 serves as a first check.
+**Stability.** I used OpenRocket to keep the center of gravity (CG) ahead of the center of pressure (CP). The distance between the two, divided by the body diameter, gives the stability margin in calibers. With too little margin, a gust can turn the rocket sideways. With too much, the rocket weathercocks hard into the wind as the rocket leaves the rail. The Level 2 rocket sits at about 1.4 calibers at Mach 0.3 with either motor. The CP shifts as speed rises, and the Level 2 rocket reaches Mach 0.72, so the margin at Mach 0.3 serves as a first check.
 
 <figure>
   <img src="/assets/l2-sim.png" alt="OpenRocket simulation plot of altitude, vertical velocity, and vertical acceleration against time for the Level 2 rocket" loading="lazy" />
-  <figcaption>Simulated Level 2 flight on the J420R. The motor burns out about 1.6 s after liftoff, the rocket coasts to about 1,055 m at roughly 12 s, and the parachute deploys at apogee.</figcaption>
+  <figcaption>Simulated Level 2 flight on the J420R, the motor I first designed around. The motor burns out about 1.6 s after liftoff, the rocket coasts to about 1,055 m at roughly 12 s, and the parachute deploys at apogee. The longer-burning J270W climbs higher in the same simulation, to about 1,150 m at 13 s.</figcaption>
 </figure>
 
 ## Building the Airframe
@@ -88,24 +88,24 @@ The second stage changes the stability picture: the full stack needs a safe marg
 
 **Thrust to weight.** The full stack weighs 2069 g, with the booster at 1178 g and the upper stage at 891 g, both loaded. On the pad the H100 averages 100 N against the whole stack, a thrust-to-weight ratio of 4.9 and about 38 m/s² of net acceleration. After staging, the H135 averages 135 N against the 891 g upper stage alone: a thrust-to-weight ratio of 15.4 and about 142 m/s², or 14 g. The booster sees the opposite. For the moment the upper motor fires straight down into the booster, the booster feels 100 N up from the H100 and up to 135 N down from the H135 plume. With gravity added, the booster slows at up to 39.5 m/s² while the upper stage pulls away at 142 m/s², so the stages separate at about 181 m/s².
 
-**Choosing when to light the upper stage.** OpenRocket stages the rocket 1.65 s after liftoff, and I set the Eggtimer to fire the upper igniter at about the same point. At 1.65 s the H100 still burns, with burnout near 2.4 s, so the stack never coasts and loses speed before the upper motor takes over. By then the stack also moves at about 75 m/s, fast enough for the upper-stage fins to hold a straight course after separation.
+**Choosing when to light the upper stage.** OpenRocket stages the rocket 1.65 s after liftoff, and I set the Eggtimer to fire the upper igniter 1.7 s after launch. At 1.7 s the H100 still burns, with burnout near 2.4 s, so the stack never coasts and loses speed before the upper motor takes over. By then the stack also moves at about 75 m/s, fast enough for the upper-stage fins to hold a straight course after separation.
 
 <figure>
 <img src="/assets/hotstage-sim.png" alt="OpenRocket simulation plot showing altitude, vertical velocity, and vertical acceleration for both stages of the hot-staging rocket" loading="lazy" />
 <figcaption>Simulated flight of the earlier iteration on G80T and H100W motors. The upper motor lights and the stages separate about 1.7 s after liftoff. The booster coasts to about 290 m, and the upper stage reaches 858 m with a peak speed of 182 m/s.</figcaption>
 </figure>
 
-**Drilling the delays.** Each motor carries a delay grain that fires the ejection charge a set time after burnout, and the reloads ship with a long delay. I took the coast time from burnout to apogee out of OpenRocket for each motor and drilled each delay down with the delay tool to match. OpenRocket put the upper stage's best delay at 10.05 s, so the H135 flew with a 10 s delay.
+**Drilling the delays.** Each motor carries a delay grain that fires the ejection charge a set time after burnout, and the motors ship with a long delay, so I drilled each delay down with the delay tool. For the Level 2 flight, OpenRocket put the J270W's coast from burnout to apogee at about 10.4 s, and I drilled the delay to 10 s. On the hot-staging rocket I drilled the booster's H100 to 8 s and the upper stage's H135 to 12 s.
 
-**The booster's ejection.** OpenRocket has no model of the upper motor's plume pushing down on the booster. That push slows the booster right at staging, so the real booster tops out lower and sooner than the simulation says, and a delay set from the simulation fires late, with the booster already falling. I considered drilling the booster delay shorter to make up for the push. In the end I left the delay alone, and the booster came down without a scratch.
+**The booster's ejection.** OpenRocket has no model of the upper motor's plume pushing down on the booster. That push slows the booster right at staging, so the real booster tops out lower and sooner than the simulation says, and a delay set from the simulation fires late, with the booster already falling. I considered drilling the booster delay shorter than 8 s to make up for the push. In the end I kept the 8 s delay, and the booster came down without a scratch.
 
 **Thermal check on the staging ring.** The upper motor fires straight into the PC-CF staging ring, so I checked whether the ring would survive the flame. APCP, the ammonium perchlorate composite propellant in both motors, burns at about 3000 K, and I assumed a 15 cm flame. The ring only sees that flame until the upper stage pulls 15 cm away, and at 181 m/s² of separation that takes about 0.04 s.
 
-On the other side of the budget, the ring weighs 300 g, and PC-CF has a specific heat near 1.2 J/g·K. Heating the whole ring from 15 °C to the glass transition near 145 °C takes about 47 kJ. The H135 pushes out about 0.07 kg of exhaust per second (135 N at an exhaust velocity near 1900 m/s), and cooling that exhaust from 3000 K down to air temperature releases about 385 kW. Even if the ring soaked up every watt of the plume, the ring would need about 0.12 s to reach the glass transition, three times longer than the flame stays on the ring. In practice only a small share of the plume's heat reaches the ring, so the real margin runs far larger. The ring came back sooty and intact.
+On the other side of the budget, the ring weighs 300 g. I printed the ring in 3DXTech's CarbonX ezPC-CF, which softens at a glass transition of 127 °C. The datasheet lists no specific heat, so I used polycarbonate's, near 1.2 J/g·K. Heating the whole ring from 15 °C to 127 °C takes about 40 kJ. The H135 pushes out about 0.07 kg of exhaust per second (135 N at an exhaust velocity near 1,860 m/s, from the motor's specific impulse of about 190 s). The exhaust gas holds about 2 J/g·K, so cooling that exhaust from 3000 K down to air temperature releases about 395 kW. Even if the ring soaked up every watt of the plume, the ring would need about 0.10 s to reach the glass transition, more than twice as long as the flame stays on the ring. In practice only a small share of the plume's heat reaches the ring, so the real margin runs far larger. The ring came back sooty and intact.
 
 ## Launch Day
 
-I flew the Level 2 rocket first.
+I flew the Level 2 rocket first, on the J270W, and the flight earned my Level 2 certification.
 
 <div class="pair">
   <figure>
