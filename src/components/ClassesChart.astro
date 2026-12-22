@@ -44,7 +44,7 @@ const labelShift = (l: { x: number; y: number; anchor: string }) => {
 
 <div class="classes-chart">
   <figure class="cc-figure">
-    <svg viewBox="0 0 600 560" role="img" aria-label="Pentagon chart of 20 classes across five areas">
+    <svg viewBox="0 0 600 560" role="img" aria-label={`Pentagon chart of ${CLASSES.length} classes across five areas`}>
       <g class="cc-plot" style={`transform-origin: ${cx}px ${cy}px`}>
         {rings.map((pts) => <polygon points={pts} fill="var(--bg)" stroke="var(--rule)" stroke-width="1" />)}
         {[0, 1, 2, 3, 4].map((k) => {
