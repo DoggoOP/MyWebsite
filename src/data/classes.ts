@@ -31,9 +31,8 @@ export const CLASSES: ClassRow[] = [
   { code: 'ENGR 76', title: 'Information Science and Engineering', units: 5, weights: [0.3, 0.55, 0, 0.15, 0] },
   { code: 'ENGR 319', title: 'Robotics and Autonomous Systems Seminar', units: 1, weights: [0, 0.5, 0.5, 0, 0] },
   { code: 'PWR 2EH', title: 'Seriously Funny: Understanding the Rhetoric of Humor', units: 4, weights: [0, 0, 0, 0, 1], now: true },
-  { code: 'OUTDOOR 11', title: 'Climbing 2', units: 1, weights: [0, 0, 0, 0.25, 0.75], now: true },
+  { code: 'ME 70', title: 'Introductory Fluids Engineering', units: 3, weights: [0, 0, 0.4, 0.6, 0], now: true },
   { code: 'MATH 77Q', title: 'Probability and Gambling', units: 3, weights: [1, 0, 0, 0, 0], now: true },
   { code: 'PHIL 102', title: 'Modern Philosophy, Descartes to Kant', units: 4, weights: [0, 0, 0, 0, 1], now: true },
-  { code: 'ME 70', title: 'Introductory Fluids Engineering', units: 3, weights: [0, 0, 0.4, 0.6, 0], now: true },
   { code: 'PHIL 151', title: 'Metalogic', units: 4, weights: [0.6, 0.1, 0, 0, 0.3], now: true },
 ];
